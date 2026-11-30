@@ -5,6 +5,19 @@ All notable changes to this project are documented here. The format follows
 [Semantic Versioning](https://semver.org/). Releases up to v0.1.5 were tag-only
 and are not back-filled here.
 
+## [v0.2.7] - 2026-11-29
+
+This release only moves servicekit onto newer gocurrent and goutils. The root module and `hybrid/` carry no code changes since v0.2.6. With gocurrent v0.1.4, a `conc.Writer` or `conc.Reader` no longer logs when it stops in the normal way, so servicekit connections close without log noise. Both dependencies already require Go 1.26.0, the same as servicekit, so the minimum Go version does not change.
+
+### Changed
+
+- gocurrent v0.1.4 stops `Writer`, `Reader` and `FanIn` from logging on routine stops and removals. As a result, closing a WebSocket or SSE connection no longer writes lifecycle lines to the log (gocurrent PR 10).
+
+### Dependencies
+
+- `go.mod` and `hybrid/go.mod`: github.com/panyam/gocurrent v0.1.1 -> v0.1.4. Also brings a bounded `Queue` with offset-preserving eviction, which servicekit does not use yet (gocurrent PR 7).
+- `go.mod` and `hybrid/go.mod`: github.com/panyam/goutils v0.1.8 -> v0.1.16. Adds `memfs` and `mountfs` and drops the unused `experimental/gae` and `grpc` packages. servicekit imports none of these.
+
 ## [v0.2.6] - 2026-11-23
 
 ### Fixed
