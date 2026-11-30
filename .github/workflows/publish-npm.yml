@@ -1,8 +1,8 @@
 name: Publish npm
 
 # Publishes clients/typescript as @panyam/servicekit-client when a release tag
-# is pushed. The Go module and the TS client share one version (CAPABILITIES.md's
-# "## Version"), so tag v0.1.8 publishes @panyam/servicekit-client@0.1.8.
+# is pushed. The Go module and the TS client share one version, so tag v0.1.8
+# publishes @panyam/servicekit-client@0.1.8.
 # Run it by hand (workflow_dispatch, ref = an existing tag) to publish an older tag.
 #
 # npm side, once:
