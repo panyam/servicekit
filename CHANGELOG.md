@@ -5,6 +5,23 @@ All notable changes to this project are documented here. The format follows
 [Semantic Versioning](https://semver.org/). Releases up to v0.1.5 were tag-only
 and are not back-filled here.
 
+## [v0.2.8] - 2026-11-30
+
+This release publishes `@panyam/servicekit-client` to npm. The v0.2.7 publish never ran: its version check read CAPABILITIES.md, which the release did not bump. The Go code is the same as in v0.2.7.
+
+### Fixed
+
+- `scripts/check-versions.sh` compares the release tag with `clients/typescript/package.json`, so the npm publish runs again. CI on master was failing on the same check.
+
+### Changed
+
+- CAPABILITIES.md is gone. `clients/typescript/package.json` is the one file that holds the version.
+
+### From v0.2.7
+
+- gocurrent v0.1.4 stops `Writer`, `Reader` and `FanIn` from logging on routine stops, so closing a WebSocket or SSE connection no longer writes lifecycle lines to the log (gocurrent PR 10).
+- `go.mod` and `hybrid/go.mod`: gocurrent v0.1.1 -> v0.1.4, goutils v0.1.8 -> v0.1.16.
+
 ## [v0.2.7] - 2026-11-29
 
 This release only moves servicekit onto newer gocurrent and goutils. The root module and `hybrid/` carry no code changes since v0.2.6. With gocurrent v0.1.4, a `conc.Writer` or `conc.Reader` no longer logs when it stops in the normal way, so servicekit connections close without log noise. Both dependencies already require Go 1.26.0, the same as servicekit, so the minimum Go version does not change.
