@@ -5,6 +5,14 @@ All notable changes to this project are documented here. The format follows
 [Semantic Versioning](https://semver.org/). Releases up to v0.1.5 were tag-only
 and are not back-filled here.
 
+## [v0.2.9] - 2026-12-06
+
+This release only moves goutils to v0.1.17.
+
+### Dependencies
+
+- github.com/panyam/goutils v0.1.16 -> v0.1.17
+
 ## [v0.2.8] - 2026-11-30
 
 This release publishes `@panyam/servicekit-client` to npm. The v0.2.7 publish never ran: its version check read CAPABILITIES.md, which the release did not bump. The Go code is the same as in v0.2.7.
