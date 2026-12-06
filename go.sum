@@ -26,8 +26,8 @@ github.com/munnerz/goautoneg v0.0.0-20191010083416-a7dc8b61c822 h1:C3w9PqII01/Oq
 github.com/munnerz/goautoneg v0.0.0-20191010083416-a7dc8b61c822/go.mod h1:+n7T8mK8HuQTcFwEeznm/DIxMOiR9yIdICNftLE1DvQ=
 github.com/panyam/gocurrent v0.1.4 h1:0ec8QcmwWRcDw3XNsWpb5daCECuwFQZgO4LFly1+JD4=
 github.com/panyam/gocurrent v0.1.4/go.mod h1:456+JKFMjKaVYkAk6zeqPE+5NYjnvgg9CwMLDcaXKS4=
-github.com/panyam/goutils v0.1.16 h1:02Wa85kyVEQfcFS5iI4kL9j6LhHqooIydBmH3Sw0gzY=
-github.com/panyam/goutils v0.1.16/go.mod h1:MyqYmsQontfyecNECIJzUIuI2Lpv7b/tkUvomL9XUWE=
+github.com/panyam/goutils v0.1.17 h1:zHyDnNJKnDNu8ph2GJkrmEwdGY7xTRSyGPJe2xD6fHA=
+github.com/panyam/goutils v0.1.17/go.mod h1:MyqYmsQontfyecNECIJzUIuI2Lpv7b/tkUvomL9XUWE=
 github.com/pmezard/go-difflib v1.0.0 h1:4DBwDE0NGyQoBHbLQYPwSUPoCMWR5BEzIk/f1lZbAQM=
 github.com/pmezard/go-difflib v1.0.0/go.mod h1:iKH77koFhYxTK1pcRnkKkqfTogsbg7gZNVY4sRDYZ/4=
 github.com/prometheus/client_golang v1.24.1 h1:JnJkREXzWxUdCuPFpIWZiPispT9xVV59uiuyR2bPlnU=
