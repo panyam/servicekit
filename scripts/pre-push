@@ -1,6 +1,0 @@
-#!/usr/bin/env bash
-set -e
-echo "Running tests before push..."
-make test
-echo "Running tests with race detector..."
-make test-race

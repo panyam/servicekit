@@ -1,4 +1,4 @@
-.PHONY: test test-race vet check-deps vulncheck exercise cover cover-html cover-func testall install-hooks
+.PHONY: test test-race vet check-deps vulncheck exercise cover cover-html cover-func testall ci ci-versions ci-go ci-hybrid ci-ts prepush hooks
 
 REPORT_DIR := test-reports
 
@@ -45,12 +45,25 @@ testall: vet cover-html test-race ## Run full test suite: vet + coverage + race 
 	@echo "=== servicekit testall complete ==="
 	@echo "Coverage report: $(REPORT_DIR)/coverage.html"
 
-install-hooks:
-	@if [ -f .git ]; then \
-		HOOKS_DIR=$$(sed 's/gitdir: //' .git | xargs dirname | xargs dirname)/hooks; \
-	else \
-		HOOKS_DIR=.git/hooks; \
-	fi; \
-	cp scripts/pre-push "$$HOOKS_DIR/pre-push" && \
-	chmod +x "$$HOOKS_DIR/pre-push" && \
-	echo "Pre-push hook installed to $$HOOKS_DIR/pre-push"
+# CI runs these, on GitHub (one group per job in ci.yml) and locally (scripts/local-ci).
+ci:
+	scripts/ci.sh all
+
+ci-versions:
+	scripts/ci.sh versions
+
+ci-go:
+	scripts/ci.sh go
+
+ci-hybrid:
+	scripts/ci.sh hybrid
+
+ci-ts:
+	scripts/ci.sh ts
+
+# The pre-push hook runs this while CI runs on GitHub.
+prepush: test test-race
+
+# Installs local-ci's pre-push hook in this clone.
+hooks:
+	scripts/local-ci install-hook

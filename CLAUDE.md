@@ -12,10 +12,11 @@ make test-race     # go test -race -count=5 -timeout 300s ./...
 make vet           # go vet ./...
 make check-deps    # http/ and middleware/ import no grpc, protobuf, Connect, gorm or Prometheus
 make exercise      # mission #51: cmd/grpcws-demo with 300 grpcws subscribers, checked against /metrics
-make install-hooks # install pre-push hook (runs test + test-race)
+make ci            # all of CI: ci-versions, ci-go, ci-hybrid, ci-ts (scripts/ci.sh)
+make hooks         # install local-ci's pre-push hook in this clone
 ```
 
-Pre-push hook runs both `make test` and `make test-race` — all tests must pass with `-race` before pushing.
+CI lives in `scripts/ci.sh`. Each job in `.github/workflows/ci.yml` sets up tools and runs one `make ci-<group>`, and `scripts/local-ci check-workflows` (in `ci-versions`) fails on any other `run:` step. A new CI command goes in `scripts/ci.sh`. `scripts/local-ci` pins panyam/ci-actions's local-ci. While CI runs on GitHub, the pre-push hook runs `make prepush`, which is `make test` and `make test-race`.
 
 ## Key Conventions
 

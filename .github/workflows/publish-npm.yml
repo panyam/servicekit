@@ -1,3 +1,4 @@
+# local-ci: github-only. npm trusted publishing needs GitHub's OIDC token, and it runs only on tags.
 name: Publish npm
 
 # Publishes clients/typescript as @panyam/servicekit-client when a release tag

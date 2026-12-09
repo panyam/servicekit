@@ -1,0 +1,94 @@
+#!/usr/bin/env bash
+# CI for servicekit, run by `make ci` and `make ci-<group>`. GitHub's ci.yml runs one group per
+# job, and a local run (scripts/local-ci) runs them all, so both execute the same commands.
+#
+#   scripts/ci.sh all|versions|go|hybrid|ts
+#
+# Each group adds a count to the `local-ci-summary:` line printed at the end, which also goes to
+# $GITHUB_STEP_SUMMARY when it's set.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+root=$(pwd)
+
+summary=()
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+
+# gotest <label> <go test args...>: runs go test with JSON output, prints a line per package,
+# and on failure the test output. Adds the passed test count to the summary.
+gotest() {
+  local label=$1 log="$tmp/$1.json" rc=0
+  shift
+  GOFLAGS=-json go test "$@" >"$log" || rc=$?
+  jq -r 'select(.Test == null and (.Action == "pass" or .Action == "fail" or .Action == "skip")) | "\(.Action)\t\(.Package)\t\(.Elapsed // "")"' "$log"
+  if [ "$rc" != 0 ]; then
+    jq -rj 'select(.Action == "output" or .Action == "build-output") | .Output' "$log" | grep -vE '^ *(=== (RUN|PAUSE|CONT|NAME)|--- PASS)' || true
+    echo "go test failed in $label" >&2
+    return "$rc"
+  fi
+  summary+=("$(grep '"Action":"pass"' "$log" | grep -c '"Test":') $label Go tests")
+}
+
+versions() {
+  scripts/local-ci check-workflows
+  scripts/check-versions.sh
+}
+
+go_root() {
+  unformatted=$(gofmt -l .)
+  if [ -n "$unformatted" ]; then echo "gofmt needed:"; echo "$unformatted"; exit 1; fi
+  go vet ./...
+  scripts/check-deps.sh
+  gotest root -race ./...
+  make exercise
+  summary+=("root exercise")
+}
+
+# hybrid/ is its own module (grpc-gateway, Connect), so the root's ./... skips it.
+hybrid() {
+  cd "$root/hybrid"
+  go vet ./...
+  gotest hybrid -race ./...
+  make exercise
+  summary+=("hybrid exercise")
+  cd "$root"
+}
+
+# test/exports.test.mjs resolves the package's entry points, which name files in dist. dist is
+# tracked, so the build's output is restored afterwards when dist was clean before.
+ts() {
+  cd "$root/clients/typescript"
+  local clean=0
+  if [ -z "$(git status --porcelain -- dist)" ]; then clean=1; fi
+  pnpm install --frozen-lockfile
+  pnpm exec tsc --noEmit
+  pnpm run build
+  local rc=0
+  pnpm test 2>&1 | tee "$tmp/vitest.log" || rc=$?
+  if [ "$clean" = 1 ]; then
+    git checkout -- dist
+    git clean -fdq -- dist
+  fi
+  cd "$root"
+  [ "$rc" = 0 ] || return "$rc"
+  local n
+  n=$(sed -E 's/\x1b\[[0-9;]*m//g' "$tmp/vitest.log" | sed -nE 's/^ *Tests +([0-9]+) passed.*/\1/p' | tail -1)
+  summary+=("${n:-?} TS tests")
+}
+
+group=${1:-all}
+case "$group" in
+  all) versions; go_root; hybrid; ts ;;
+  versions) versions ;;
+  go) go_root ;;
+  hybrid) hybrid ;;
+  ts) ts ;;
+  *) echo "usage: $0 all|versions|go|hybrid|ts" >&2; exit 2 ;;
+esac
+
+line="local-ci-summary: $group passed"
+if [ ${#summary[@]} -gt 0 ]; then
+  line="local-ci-summary: $(IFS=,; echo "${summary[*]}" | sed 's/,/, /g')"
+fi
+echo "$line"
+if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then echo "$line" >>"$GITHUB_STEP_SUMMARY"; fi
