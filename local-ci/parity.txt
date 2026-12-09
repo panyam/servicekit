@@ -1,0 +1,3 @@
+# old command -> where it went, or why it's gone
+go test -race ./... -> scripts/ci.sh gotest, as GOFLAGS=-json go test -race ./... in go_root and hybrid
+[ -n "$unformatted" ]; then echo "gofmt needed:"; echo "$unformatted"; exit 1; fi -> scripts/ci.sh go_root, unchanged; parity skips lines with echo, so it can't match this one
