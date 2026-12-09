@@ -5,6 +5,13 @@ All notable changes to this project are documented here. The format follows
 [Semantic Versioning](https://semver.org/). Releases up to v0.1.5 were tag-only
 and are not back-filled here.
 
+## [v0.2.10] - 2026-12-09
+
+A dependency-only release that picks up new versions of its dependencies.
+
+Dependencies
+- github.com/panyam/gocurrent v0.1.4 -> v0.1.5
+
 ## [v0.2.9] - 2026-12-06
 
 This release only moves goutils to v0.1.17.
