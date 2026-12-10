@@ -10,9 +10,35 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 root=$(pwd)
 
-summary=()
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
+# Each group's output also goes to <group>.log here. local-ci-serve links those logs.
+log_dir=${LOCAL_CI_ARTIFACTS:-$tmp/logs}
+mkdir -p "$log_dir"
+# Groups run in a subshell, so they add to the summary through this file.
+summary_file=$tmp/summary
+: >"$summary_file"
+note() { echo "$1" >>"$summary_file"; }
+
+# step <group> <function>: runs the function under set -e, keeps its output in <group>.log,
+# prints it, then prints `ci: <group> pass|FAIL, <seconds>s`. A failure ends the run, as before.
+step() {
+  local name=$1 start=$SECONDS rc=0
+  shift
+  set +e
+  (
+    set -e
+    "$@"
+  ) >"$log_dir/$name.log" 2>&1
+  rc=$?
+  set -e
+  cat "$log_dir/$name.log"
+  if [ "$rc" != 0 ]; then
+    echo "ci: $name FAIL, $((SECONDS - start))s"
+    exit "$rc"
+  fi
+  echo "ci: $name pass, $((SECONDS - start))s"
+}
 
 # gotest <label> <go test args...>: runs go test with JSON output, prints a line per package,
 # and on failure the test output. Adds the passed test count to the summary.
@@ -26,7 +52,7 @@ gotest() {
     echo "go test failed in $label" >&2
     return "$rc"
   fi
-  summary+=("$(grep '"Action":"pass"' "$log" | grep -c '"Test":') $label Go tests")
+  note "$(grep '"Action":"pass"' "$log" | grep -c '"Test":') $label Go tests"
 }
 
 versions() {
@@ -41,7 +67,7 @@ go_root() {
   scripts/check-deps.sh
   gotest root -race ./...
   make exercise
-  summary+=("root exercise")
+  note "root exercise"
 }
 
 # hybrid/ is its own module (grpc-gateway, Connect), so the root's ./... skips it.
@@ -50,7 +76,7 @@ hybrid() {
   go vet ./...
   gotest hybrid -race ./...
   make exercise
-  summary+=("hybrid exercise")
+  note "hybrid exercise"
   cd "$root"
 }
 
@@ -73,22 +99,22 @@ ts() {
   [ "$rc" = 0 ] || return "$rc"
   local n
   n=$(sed -E 's/\x1b\[[0-9;]*m//g' "$tmp/vitest.log" | sed -nE 's/^ *Tests +([0-9]+) passed.*/\1/p' | tail -1)
-  summary+=("${n:-?} TS tests")
+  note "${n:-?} TS tests"
 }
 
 group=${1:-all}
 case "$group" in
-  all) versions; go_root; hybrid; ts ;;
-  versions) versions ;;
-  go) go_root ;;
-  hybrid) hybrid ;;
-  ts) ts ;;
+  all) step versions versions; step go go_root; step hybrid hybrid; step ts ts ;;
+  versions) step versions versions ;;
+  go) step go go_root ;;
+  hybrid) step hybrid hybrid ;;
+  ts) step ts ts ;;
   *) echo "usage: $0 all|versions|go|hybrid|ts" >&2; exit 2 ;;
 esac
 
 line="local-ci-summary: $group passed"
-if [ ${#summary[@]} -gt 0 ]; then
-  line="local-ci-summary: $(IFS=,; echo "${summary[*]}" | sed 's/,/, /g')"
+if [ -s "$summary_file" ]; then
+  line="local-ci-summary: $(paste -sd, "$summary_file" | sed 's/,/, /g')"
 fi
 echo "$line"
 if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then echo "$line" >>"$GITHUB_STEP_SUMMARY"; fi
