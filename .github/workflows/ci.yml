@@ -12,7 +12,7 @@ concurrency:
 # Each job sets up tools and runs one make ci-<group>. scripts/ci.sh holds the commands.
 jobs:
   versions:
-    if: vars.CI_MODE != 'local'
+    if: vars.CI_MODE != 'local' || github.event.pull_request.head.repo.fork
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -22,7 +22,7 @@ jobs:
       - run: make ci-versions
 
   go:
-    if: vars.CI_MODE != 'local'
+    if: vars.CI_MODE != 'local' || github.event.pull_request.head.repo.fork
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -34,7 +34,7 @@ jobs:
   # hybrid/ is its own module (grpc-gateway, Connect), so the root job's
   # ./... skips it.
   hybrid:
-    if: vars.CI_MODE != 'local'
+    if: vars.CI_MODE != 'local' || github.event.pull_request.head.repo.fork
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -45,7 +45,7 @@ jobs:
       - run: make ci-hybrid
 
   ts-client:
-    if: vars.CI_MODE != 'local'
+    if: vars.CI_MODE != 'local' || github.event.pull_request.head.repo.fork
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
