@@ -24,6 +24,7 @@ note() { echo "$1" >>"$summary_file"; }
 # prints it, then prints `ci: <group> pass|FAIL, <seconds>s`. A failure ends the run, as before.
 step() {
   local name=$1 start=$SECONDS rc=0
+  echo "ci: $name start"
   shift
   set +e
   (
