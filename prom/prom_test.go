@@ -38,6 +38,10 @@ func (c *floodConn) OnStart(conn *websocket.Conn) error {
 	}
 	big := strings.Repeat("x", 1<<20)
 	go func() {
+		// A small first message fits the socket buffer at once, so the test sees one data frame
+		// sent however slow the machine is. The 1 MiB ones then fill the buffer until a write
+		// times out.
+		c.SendOutput(any("x"))
 		for c.Writer.IsRunning() {
 			c.SendOutput(any(big))
 		}
