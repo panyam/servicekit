@@ -1,8 +1,8 @@
-# local-ci: github-only. npm trusted publishing needs GitHub's OIDC token, and it runs only on tags.
+# local-ci: github-only. npm trusted publishing needs GitHub's OIDC token, and it runs on published releases.
 name: Publish npm
 
-# Publishes clients/typescript as @panyam/servicekit-client when a release tag
-# is pushed. The Go module and the TS client share one version, so tag v0.1.8
+# Publishes clients/typescript as @panyam/servicekit-client when its GitHub release
+# is published (dagbump publish). The Go module and the TS client share one version, so tag v0.1.8
 # publishes @panyam/servicekit-client@0.1.8.
 # Run it by hand (workflow_dispatch, ref = an existing tag) to publish an older tag.
 #
@@ -10,8 +10,8 @@ name: Publish npm
 #   npm trust github @panyam/servicekit-client --repo panyam/servicekit --file publish-npm.yml --allow-publish
 
 on:
-  push:
-    tags: ['v*']
+  release:
+    types: [published]
   workflow_dispatch:
 
 permissions:
