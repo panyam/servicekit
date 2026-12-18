@@ -133,10 +133,9 @@ const reconnectWait = time.Second
 // NotifyReconnect tells every open wsLink connection to reconnect, as
 // @trpc/server's broadcastReconnectNotification does. The client opens a
 // new connection and resubscribes, with lastEventId for tracked
-// subscriptions. Call it before a restart or deploy, for example from
-// gohttp.ListenAndServeGraceful:
-//
-//	gohttp.ListenAndServeGraceful(srv, gohttp.WithOnShutdown(r.NotifyReconnect))
+// subscriptions. It doesn't close anything, so a client that ignores the
+// message keeps its connection. For a shutdown, use Drain, which sends this
+// and then closes the connections that stay.
 //
 // It returns once every connection has taken the message or a second has
 // passed.

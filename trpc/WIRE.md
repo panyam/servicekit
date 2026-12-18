@@ -26,6 +26,8 @@ The path after the prefix names the procedure. `?batch=1` makes it a comma-separ
 
 Each input goes through the transformer's input side on its own. A batch can't mix procedure types, and `httpBatchLink` keeps queries and mutations in separate batches. A `HEAD` gets `204`.
 
+With `maxBatchSize` set, a batch with more paths fails as a whole with `BAD_REQUEST`, "Batch call exceeds maximum size" (`http/contentType.ts`). Over WebSocket, an array frame that is too long runs nothing. Each request in it that has a number or string id and isn't `subscription.stop` gets that error under its id. A frame with none of those gets one error with `"id":null` (`adapters/ws.ts`).
+
 **httpLink and httpBatchLink.** A single call answers `{"result":{"data":…}}` or `{"error":shape}`. A batch answers an array of those, in call order. The status is the shared status of every item, or `207` when they differ (`getHTTPStatusCode`).
 
 **httpBatchStreamLink.** This link sends `trpc-accept: application/jsonl` (or `accept: application/jsonl`) and always batches. The response has status 200 and `content-type: application/json`, and its body is JSON Lines (`stream/jsonl.ts`). Each line is serialized whole by the transformer. The first line is the head. Each call index maps to a promise placeholder there:
@@ -70,6 +72,8 @@ A client message is one request or a JSON array of them (`rpc/parseTRPCMessage.t
 | subscription ended | `{"id":1,"result":{"type":"stopped"}}` |
 | error | `{"id":1,"error":shape}`. A frame that doesn't parse gets `"id":null` |
 | server restarting | `{"id":null,"method":"reconnect"}` |
+
+After the reconnect notification, wsLink closes its old socket on its own once its subscriptions have moved. `Drain` closes any socket still open after its grace period with code 1012.
 
 A tracked event repeats its id inside `data`, and the transformer serializes that `{id, data}` object (`adapters/ws.ts`). `wsLink` keeps the last `result.id`. It sends that id back as `params.lastEventId` when it resubscribes after a reconnect. A duplicate subscription id gets `BAD_REQUEST`.
 
