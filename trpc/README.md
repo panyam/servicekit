@@ -94,4 +94,4 @@ const client = createTRPCClient<AppRouter>({
 
 To move to a newer tRPC, bump the pins in `interop/package.json` and run `pnpm install` there. pnpm 12 refuses a release younger than its minimum age, so it lists a fresh version under `minimumReleaseAgeExclude` in `interop/pnpm-workspace.yaml`. Then run `make ci-trpc`, check any changed shapes against `@trpc/server`'s source, and update WIRE.md and the table above.
 
-Releases are tagged `trpc/vX.Y.Z`, with the X.Y.Z of the root release it was tested against, as `hybrid` does. The module requires a released servicekit, never a `replace`.
+Releases are tagged `trpc/vX.Y.Z`, at the same X.Y.Z as the root and `hybrid`. dagbump tags all three together. The first release was v0.2.14.
