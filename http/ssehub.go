@@ -1,7 +1,7 @@
 package http
 
 import (
-	"log"
+	"log/slog"
 	"sync"
 )
 
@@ -31,8 +31,16 @@ import (
 //	// On graceful shutdown:
 //	hub.CloseAll()
 type SSEHub[O any] struct {
+	// Logger receives registrations at debug level. Nil means
+	// slog.Default().
+	Logger *slog.Logger
+
 	mu    sync.RWMutex
 	conns map[string]*BaseSSEConn[O]
+}
+
+func (h *SSEHub[O]) log() *slog.Logger {
+	return orDefault(h.Logger).With("component", "ssehub")
 }
 
 // NewSSEHub creates a new SSEHub for managing SSE connections.
@@ -49,7 +57,7 @@ func (h *SSEHub[O]) Register(conn *BaseSSEConn[O]) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	h.conns[conn.ConnID()] = conn
-	log.Printf("SSEHub: registered connection %s (total: %d)", conn.ConnID(), len(h.conns))
+	h.log().Debug("connection registered", "conn_id", conn.ConnID(), "total", len(h.conns))
 }
 
 // Unregister removes an SSE connection from the hub by its ConnID.
@@ -61,7 +69,7 @@ func (h *SSEHub[O]) Unregister(connId string) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	delete(h.conns, connId)
-	log.Printf("SSEHub: unregistered connection %s (total: %d)", connId, len(h.conns))
+	h.log().Debug("connection unregistered", "conn_id", connId, "total", len(h.conns))
 }
 
 // Send delivers a message to a specific connection by ID.
@@ -158,5 +166,5 @@ func (h *SSEHub[O]) CloseAll() {
 		conn.OnClose()
 		delete(h.conns, id)
 	}
-	log.Printf("SSEHub: closed all connections")
+	h.log().Debug("closed all connections")
 }

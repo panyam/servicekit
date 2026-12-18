@@ -124,7 +124,7 @@ func New(ctx context.Context, games *Games, cfg Config) (*Server, error) {
 
 	m := hybrid.NewMux()
 	m.Gateway("/v1/", gw)
-	cs := connect.NewServer()
+	cs := connect.NewServer(hybrid.GRPCStatusInterceptor())
 	genconnect.RegisterGameServiceHandler(cs, connectGames{games})
 	m.Connect(cs, connectOpts...)
 	m.Handle("GET "+WatchPath+"{game_id}/watch", gohttp.WSServe(watch, nil))

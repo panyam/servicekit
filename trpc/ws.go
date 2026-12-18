@@ -326,8 +326,10 @@ func (c *wsConn) handleRequest(m wsRequest) {
 }
 
 // runSubscription sends "started", runs the subscription, then sends
-// "stopped", or the error the subscription failed with. Its id is freed
-// before the last message, so the client can reuse it.
+// "stopped". A subscription that fails after "started" gets its error and
+// then "stopped", and one that fails before gets only the error, as from
+// @trpc/server (adapters/ws.ts). Its id is freed before the last message,
+// so the client can reuse it.
 func (c *wsConn) runSubscription(ctx context.Context, stop context.CancelFunc, m wsRequest, p *procedure, lastEventID string) {
 	path := m.Params.Path
 	defer stop()
@@ -338,6 +340,7 @@ func (c *wsConn) runSubscription(ctx context.Context, stop context.CancelFunc, m
 	}
 
 	em := &wsEmitter{c: c, ctx: ctx, id: m.ID, jsonrpc: m.JSONRPC, path: path}
+	started := false
 	err := func() (err error) {
 		input, err := c.r.transformer.Deserialize(m.Params.Input)
 		if err != nil {
@@ -348,6 +351,7 @@ func (c *wsConn) runSubscription(ctx context.Context, stop context.CancelFunc, m
 			return err
 		}
 		c.respond(m.ID, m.JSONRPC, map[string]any{"result": map[string]string{"type": "started"}})
+		started = true
 		defer func() {
 			if rec := recover(); rec != nil {
 				err = fmt.Errorf("trpc: subscription panicked: %v", rec)
@@ -361,7 +365,9 @@ func (c *wsConn) runSubscription(ctx context.Context, stop context.CancelFunc, m
 	}
 	if err != nil && ctx.Err() == nil {
 		c.respondError(m.ID, m.JSONRPC, path, err)
-		return
+		if !started {
+			return
+		}
 	}
 	c.respond(m.ID, m.JSONRPC, map[string]any{"result": map[string]string{"type": "stopped"}})
 }

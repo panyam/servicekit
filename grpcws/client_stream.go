@@ -2,7 +2,6 @@ package grpcws
 
 import (
 	"context"
-	"log"
 	"net/http"
 
 	"github.com/gorilla/websocket"
@@ -69,15 +68,15 @@ func (c *ClientStreamConn[Req, Resp, Stream]) HandleMessage(msg ControlMessage) 
 
 	case TypePong:
 		// Heartbeat response
-		log.Printf("Received pong from client %s", c.ConnID())
+		c.Log().Debug("pong received")
 
 	case TypeCancel:
 		// Client requested cancellation
-		log.Printf("Client %s requested stream cancellation", c.ConnID())
+		c.Log().Debug("client cancelled the stream")
 		c.cancel()
 
 	default:
-		log.Printf("Unknown message type from client: %s", msg.Type)
+		c.Log().Debug("unknown message type from client", "type", msg.Type)
 	}
 
 	return nil
@@ -86,7 +85,7 @@ func (c *ClientStreamConn[Req, Resp, Stream]) HandleMessage(msg ControlMessage) 
 // OnClose cancels the stream and cleans up
 func (c *ClientStreamConn[Req, Resp, Stream]) OnClose() {
 	c.baseGRPCConn.OnClose()
-	log.Printf("ClientStreamConn %s closed: received %d messages", c.ConnID(), c.metrics.Received())
+	c.Log().Debug("stream closed", "received", c.metrics.Received())
 }
 
 // ============================================================================

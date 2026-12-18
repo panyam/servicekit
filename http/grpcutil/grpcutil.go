@@ -11,7 +11,7 @@ package grpcutil
 import (
 	"encoding/json"
 	"io"
-	"log"
+	"log/slog"
 	"net"
 	"net/http"
 
@@ -51,7 +51,7 @@ func SendJSONResponse(writer http.ResponseWriter, resp any, err error) {
 	writer.WriteHeader(httpCode)
 	jsonResp, err := json.Marshal(output)
 	if err != nil {
-		log.Println("Error happened in JSON marshal. Err: ", err)
+		slog.Warn("could not marshal JSON response", "component", "grpcutil", "err", err)
 	}
 	writer.Write(jsonResp)
 }
@@ -93,7 +93,7 @@ func ErrorToHTTPCode(err error) int {
 func WSConnWriteError(wsConn *websocket.Conn, err error) error {
 	if err != nil && err != io.EOF {
 		// Some kind of streamer rpc error
-		log.Println("Error reading message from streamer: ", err)
+		slog.Debug("stream failed, sending its error", "component", "grpcutil", "err", err)
 		errdata := make(map[string]any)
 		if er, ok := status.FromError(err); ok {
 			errdata["error"] = er.Code()
@@ -103,7 +103,7 @@ func WSConnWriteError(wsConn *websocket.Conn, err error) error {
 			outerr = wsConn.WriteMessage(websocket.TextMessage, jsonData)
 		}
 		if outerr != nil {
-			log.Println("Error sending message: ", err)
+			slog.Debug("could not send stream error", "component", "grpcutil", "err", outerr)
 		}
 		return outerr
 	}
@@ -129,7 +129,7 @@ func WSConnJSONReaderWriter(conn *websocket.Conn) (reader *conc.Reader[gut.StrMa
 	})
 	writer = conc.NewWriter(func(msg conc.Message[gut.StrMap]) error {
 		if msg.Error == io.EOF {
-			log.Println("Streamer closed...", msg.Error)
+			slog.Debug("stream ended", "component", "grpcutil")
 			// do nothing
 			// SendJSONResponse(rw, nil, msg.Error)
 			return msg.Error

@@ -443,7 +443,7 @@ watch.MarshalOptions, watch.UnmarshalOptions = pj.Marshal, pj.Unmarshal
 
 m := hybrid.NewMux()
 m.Gateway("/v1/", gw)                                     // under a prefix, so it can't swallow other routes
-cs := connect.NewServer()                                 // connectrpc.com/connect/v2
+cs := connect.NewServer(hybrid.GRPCStatusInterceptor())  // connectrpc.com/connect/v2; keeps status codes
 genconnect.RegisterGameServiceHandler(cs, connectImpl)
 m.Connect(cs, pj.ConnectOption())
 m.Handle("GET /ws/v1/games/{game_id}/watch", gohttp.WSServe(watch, nil))
@@ -643,3 +643,5 @@ Validate() → OnStart() → [SendOutput/SendEvent...] → OnClose()
 | `undefined: gohttp.ProtoJSONCodec` (or `SendJSONResponse`) | Moved in v0.2.0 | Import `servicekit/http/protocodec` (or `http/grpcutil`); see UPGRADING.md |
 | Socket stays open after `stream_end` | Default behaviour | Set `handler.CloseOnStreamEnd = true` |
 | Client that stopped reading holds its connection for minutes | No write deadline | Set `handler.WriteTimeout` (grpcws) or `BaseConn.WriteTimeout` |
+| No connection start/close lines in the log | They log at debug through `slog.Default()` | Set `WSConnConfig.Logger` (or `SSEConnConfig.Logger`) to a debug-level logger |
+| Connect or gRPC-Web clients see `unknown` for a `status.Errorf` error | Connect only sends a `*connect.Error`'s code | `connect.NewServer(hybrid.GRPCStatusInterceptor())` |

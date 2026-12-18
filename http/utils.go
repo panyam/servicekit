@@ -3,7 +3,7 @@ package http
 import (
 	"encoding/json"
 	"fmt"
-	"log"
+	"log/slog"
 	"net/url"
 	"sort"
 	"strings"
@@ -44,11 +44,11 @@ func JSONToQueryString(json map[string]any) string {
 func WSConnWriteMessage(wsConn *websocket.Conn, msg any) error {
 	jsonResp, err := json.Marshal(msg)
 	if err != nil {
-		log.Println("Error happened in JSON marshal. Err: ", err)
+		slog.Debug("WSConnWriteMessage: could not marshal", "component", "ws", "err", err)
 		return err
 	}
 	if err := wsConn.WriteMessage(websocket.TextMessage, jsonResp); err != nil {
-		log.Println("Error sending message: ", err)
+		slog.Debug("WSConnWriteMessage: could not send", "component", "ws", "err", err)
 		return err
 	}
 	return nil

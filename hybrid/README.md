@@ -41,12 +41,14 @@ watch.MarshalOptions, watch.UnmarshalOptions = pj.Marshal, pj.Unmarshal
 
 m := hybrid.NewMux()
 m.Gateway("/v1/", gw)
-cs := connect.NewServer()                                 // connectrpc.com/connect/v2
+cs := connect.NewServer(hybrid.GRPCStatusInterceptor())  // connectrpc.com/connect/v2; keeps status codes
 genconnect.RegisterGameServiceHandler(cs, connectImpl)
 m.Connect(cs, pj.ConnectOption())
 m.Handle("GET /ws/v1/games/{game_id}/watch", gohttp.WSServe(watch, nil))
 http.ListenAndServe(":8080", m.Handler(middleware.NewRequestID().Middleware))
 ```
+
+Connect sends a code and message only for a `*connect.Error`. `GRPCStatusInterceptor` turns a `status.Errorf(codes.NotFound, ...)` from service code into one, so Connect answers 404 `not_found` and gRPC-Web `grpc-status: 5`, as the gateway answers 404.
 
 `demo/server.go` is the complete version. It writes the service once against the gRPC interfaces, and reaches it in-process from the gateway, through `connectbridge` from Connect, and over an in-memory gRPC connection from grpcws.
 

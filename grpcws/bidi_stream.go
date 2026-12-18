@@ -3,7 +3,6 @@ package grpcws
 import (
 	"context"
 	"io"
-	"log"
 	"net/http"
 
 	"github.com/gorilla/websocket"
@@ -93,19 +92,19 @@ func (c *BidiStreamConn[Req, Resp, Stream]) HandleMessage(msg ControlMessage) er
 			c.sendError(err.Error())
 			return err
 		}
-		log.Printf("Client %s half-closed the stream", c.ConnID())
+		c.Log().Debug("client half-closed the stream")
 
 	case TypePong:
 		// Heartbeat response
-		log.Printf("Received pong from client %s", c.ConnID())
+		c.Log().Debug("pong received")
 
 	case TypeCancel:
 		// Client requested cancellation
-		log.Printf("Client %s requested stream cancellation", c.ConnID())
+		c.Log().Debug("client cancelled the stream")
 		c.cancel()
 
 	default:
-		log.Printf("Unknown message type from client: %s", msg.Type)
+		c.Log().Debug("unknown message type from client", "type", msg.Type)
 	}
 
 	return nil
@@ -114,8 +113,7 @@ func (c *BidiStreamConn[Req, Resp, Stream]) HandleMessage(msg ControlMessage) er
 // OnClose cancels the stream and cleans up
 func (c *BidiStreamConn[Req, Resp, Stream]) OnClose() {
 	c.baseGRPCConn.OnClose()
-	log.Printf("BidiStreamConn %s closed: sent %d, received %d messages",
-		c.ConnID(), c.metrics.Sent(), c.metrics.Received())
+	c.Log().Debug("stream closed", "sent", c.metrics.Sent(), "received", c.metrics.Received())
 }
 
 // ============================================================================

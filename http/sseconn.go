@@ -3,7 +3,7 @@ package http
 import (
 	"bytes"
 	"fmt"
-	"log"
+	"log/slog"
 	"net/http"
 	"sync"
 	"time"
@@ -31,6 +31,12 @@ type SSEConnConfig struct {
 	// Observer is given to every connection that embeds BaseSSEConn and has
 	// no Observer of its own. See ConnObserver.
 	Observer ConnObserver
+
+	// Logger receives connection starts and closes at debug level. It is
+	// given to every connection that embeds BaseSSEConn and has no Logger of
+	// its own. Nil means slog.Default(), which drops debug records unless
+	// the program lowers its level.
+	Logger *slog.Logger
 }
 
 // DefaultSSEConnConfig returns an SSEConnConfig with sensible defaults:
@@ -176,6 +182,10 @@ type BaseSSEConn[O any] struct {
 	// it is nil.
 	Observer ConnObserver
 
+	// Logger receives this connection's logs. SSEConnConfig.Logger fills it
+	// in when it is nil, and Log falls back to slog.Default().
+	Logger *slog.Logger
+
 	// Info is what the connection reports itself as to Observer. A zero
 	// Transport reports as "sse".
 	Info ConnInfo
@@ -224,7 +234,7 @@ func (b *BaseSSEConn[O]) OnStart(w http.ResponseWriter, r *http.Request) error {
 		return fmt.Errorf("streaming not supported: ResponseWriter does not implement http.Flusher")
 	}
 
-	log.Printf("Starting %s SSE connection: %s", b.Name(), b.ConnID())
+	b.Log().Debug("connection started")
 
 	// Flush headers immediately so the client receives them before any
 	// data events. This must happen before creating the Writer goroutine
@@ -311,6 +321,18 @@ func (b *BaseSSEConn[O]) defaultObserver(o ConnObserver) {
 	}
 }
 
+func (b *BaseSSEConn[O]) defaultLogger(l *slog.Logger) {
+	if b.Logger == nil {
+		b.Logger = l
+	}
+}
+
+// Log returns Logger, or slog.Default() when it is nil, with the
+// connection's name and ID attached.
+func (b *BaseSSEConn[O]) Log() *slog.Logger {
+	return orDefault(b.Logger).With("component", "sse", "conn", b.Name(), "conn_id", b.ConnID())
+}
+
 // reportClosed tells the observer about a connection whose OnStart failed
 // after BaseSSEConn.OnStart ran. SSEServe does not call OnClose for those.
 func (b *BaseSSEConn[O]) reportClosed() {
@@ -352,7 +374,7 @@ func (b *BaseSSEConn[O]) OnClose() {
 		}
 	})
 	b.stats.close(b.Observer, b.info(), CloseClient)
-	log.Printf("Closed %s SSE connection: %s", b.Name(), b.ConnID())
+	b.Log().Debug("connection closed")
 }
 
 // SendOutput sends a data message to the client. The message is serialized
@@ -505,6 +527,9 @@ func SSEServe[O any, S SSEConn[O]](handler SSEHandler[O, S], config *SSEConnConf
 
 		if d, ok := any(conn).(observerDefaulter); ok && config.Observer != nil {
 			d.defaultObserver(config.Observer)
+		}
+		if d, ok := any(conn).(loggerDefaulter); ok && config.Logger != nil {
+			d.defaultLogger(config.Logger)
 		}
 		if err := conn.OnStart(w, r); err != nil {
 			if c, ok := any(conn).(interface{ reportClosed() }); ok {

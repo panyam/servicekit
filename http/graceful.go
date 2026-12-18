@@ -5,7 +5,7 @@ import (
 	"crypto/tls"
 	"errors"
 	"fmt"
-	"log"
+	"log/slog"
 	"net"
 	"net/http"
 	"os"
@@ -50,6 +50,7 @@ type gracefulConfig struct {
 	ctx            context.Context
 	listener       net.Listener
 	cancelRequests bool
+	logger         *slog.Logger
 
 	useTLS            bool
 	tlsFiles          bool
@@ -63,6 +64,15 @@ func defaultGracefulConfig() *gracefulConfig {
 		drainTimeout:   30 * time.Second,
 		signals:        []os.Signal{syscall.SIGTERM, syscall.SIGINT},
 		cancelRequests: true,
+	}
+}
+
+// WithLogger sets the logger for shutdown progress. The shutdown trigger
+// and the final result go at info level, and a drain timeout or shutdown
+// error at warn. Default: slog.Default().
+func WithLogger(l *slog.Logger) GracefulOption {
+	return func(c *gracefulConfig) {
+		c.logger = l
 	}
 }
 
@@ -241,6 +251,7 @@ func ListenAndServeGraceful(srv *http.Server, opts ...GracefulOption) error {
 	for _, o := range opts {
 		o(cfg)
 	}
+	logger := orDefault(cfg.logger).With("component", "graceful")
 
 	if cfg.tlsFiles && cfg.tlsConfigSet {
 		return ErrTLSOptionsConflict
@@ -293,10 +304,10 @@ func ListenAndServeGraceful(srv *http.Server, opts ...GracefulOption) error {
 		return err
 	case sig := <-sigChan:
 		signal.Stop(sigChan)
-		log.Printf("Received signal %v, shutting down...", sig)
+		logger.Info("signal received, shutting down", "signal", sig.String())
 	case <-ctxDone:
 		signal.Stop(sigChan)
-		log.Println("Context cancelled, shutting down...")
+		logger.Info("context cancelled, shutting down")
 	}
 
 	// Run OnShutdown callbacks (connections still open)
@@ -312,14 +323,14 @@ func ListenAndServeGraceful(srv *http.Server, opts ...GracefulOption) error {
 	if err := srv.Shutdown(drainCtx); err != nil {
 		if errors.Is(err, context.DeadlineExceeded) {
 			srv.Close()
-			log.Printf("Drain timed out after %v, closed remaining connections", cfg.drainTimeout)
+			logger.Warn("drain timed out, closed remaining connections", "drain_timeout", cfg.drainTimeout)
 			return ErrDrainTimeout
 		}
-		log.Printf("Shutdown error: %v", err)
+		logger.Warn("shutdown failed", "err", err)
 		return err
 	}
 
-	log.Println("Server shut down gracefully")
+	logger.Info("server shut down gracefully")
 	return nil
 }
 

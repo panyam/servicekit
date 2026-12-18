@@ -74,17 +74,23 @@ func TestTransportsDisagreeOnDefaults(t *testing.T) {
 	}
 }
 
-func TestGetGameNotFoundOverGatewayAndConnect(t *testing.T) {
+// A handler that returns status.Errorf(codes.NotFound, ...) answers NotFound
+// on every transport, not Unknown on Connect and gRPC-Web (issue 69).
+func TestGetGameNotFoundOnEveryTransport(t *testing.T) {
 	base := serve(t, Config{ProtoJSON: &hybrid.ProtoJSON{}})
 	f := fetcher{http: http.DefaultClient}
-	if _, err := f.getJSON(base + GatewayPath + "nope"); err == nil {
-		t.Error("gateway: expected an error for a missing game")
+	if _, err := f.getJSON(base + GatewayPath + "nope"); err == nil || !strings.Contains(err.Error(), "404 Not Found") {
+		t.Errorf("gateway: want 404, got %v", err)
 	}
-	if _, err := f.postJSON(base+ConnectPath, `{"gameId":"nope"}`); err == nil {
-		t.Error("connect: expected an error for a missing game")
+	_, err := f.postJSON(base+ConnectPath, `{"gameId":"nope"}`)
+	if err == nil || !strings.Contains(err.Error(), "404 Not Found") || !strings.Contains(err.Error(), `"code":"not_found"`) {
+		t.Errorf("connect: want 404 not_found, got %v", err)
 	}
-	if _, _, err := f.postGRPCWeb(base+ConnectPath, `{"gameId":"nope"}`); err == nil || !strings.Contains(err.Error(), "grpc-status") {
-		t.Errorf("grpc-web: expected a non-zero grpc-status for a missing game, got %v", err)
+	if err != nil && !strings.Contains(err.Error(), `no game \"nope\"`) {
+		t.Errorf("connect: want the handler's message, got %v", err)
+	}
+	if _, _, err := f.postGRPCWeb(base+ConnectPath, `{"gameId":"nope"}`); err == nil || !strings.Contains(err.Error(), `grpc-status "5"`) {
+		t.Errorf("grpc-web: want grpc-status 5, got %v", err)
 	}
 }
 
