@@ -70,6 +70,14 @@ servicekit/
 │   ├── demo/               # GameService served three ways, plus interop tests
 │   └── cmd/demo/           # `make -C hybrid exercise`
 │
+├── trpc/                    # Separate Go module: the tRPC v11 wire for @trpc/client
+│   ├── http.go, jsonl.go   # httpLink, httpBatchLink, httpBatchStreamLink
+│   ├── ws.go               # wsLink on BaseConn: subscriptions, PING/PONG, reconnect
+│   ├── subscription.go     # Sink[O], WithResume over http.EventStore
+│   ├── superjson.go        # Date as time.Time; other superjson types rejected
+│   ├── WIRE.md             # the wire shapes, with their @trpc/server sources
+│   └── interop/            # the pinned @trpc/client, run by TestInterop
+│
 └── cmd/                     # Examples
     ├── timews/             # Basic WebSocket example
     └── grpcws-demo/        # gRPC streaming demo, /metrics, `make exercise`
