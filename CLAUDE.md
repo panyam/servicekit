@@ -12,7 +12,7 @@ make test-race     # go test -race -count=5 -timeout 300s ./...
 make vet           # go vet ./...
 make check-deps    # http/ and middleware/ import no grpc, protobuf, Connect, gorm or Prometheus
 make exercise      # mission #51: cmd/grpcws-demo with 300 grpcws subscribers, checked against /metrics
-make ci            # all of CI: ci-versions, ci-go, ci-hybrid, ci-ts (scripts/ci.sh)
+make ci            # all of CI: ci-versions, ci-go, ci-hybrid, ci-trpc, ci-ts (scripts/ci.sh)
 make hooks         # install local-ci's pre-push hook in this clone
 ```
 
@@ -33,6 +33,7 @@ CI lives in `scripts/ci.sh`. Each job in `.github/workflows/ci.yml` sets up tool
 
 - Root `github.com/panyam/servicekit`: `http/`, `middleware/`, `grpcws/`, `prom/`. Its `go.mod` has no Connect or gorm (v0.2.0 deleted `auth/` and moved `connectbridge` into `hybrid/`). It does require Prometheus client_golang, for `prom/` only. `http/` and `middleware/` must not import grpc, protobuf, Connect, gorm or Prometheus; `make check-deps` (in CI) enforces it. Proto codecs are in `http/protocodec`, gRPC-status helpers in `http/grpcutil`, Prometheus in `prom/` (an `http.ConnObserver`). `internal/loadtest` is the client driver for the load tests and `make exercise`; it imports no servicekit package, so tests inside `package http` can use it.
 - `hybrid/` is a separate module (grpc-gateway, Connect v2, `hybrid/connectbridge`). Root `go test ./...` skips it; run `make -C hybrid test exercise`. It requires a **released** root version, never a `replace`. Tag it `hybrid/vX.Y.Z` with the same X.Y.Z as the root release that it was tested against.
+- `trpc/` is a separate module too, with the same release rule (`trpc/vX.Y.Z`). It serves the tRPC v11 wire to `@trpc/client`. `trpc/WIRE.md` records the wire, and `make ci-trpc` runs `TestInterop` against the client pinned in `trpc/interop`.
 - `hybrid/demo/gen` is generated: `make -C hybrid gen` (buf remote plugins). The Connect plugin is pinned to `buf.build/connectrpc/go:v2.0.2` to match `connectrpc.com/connect/v2` in `hybrid/go.mod`. Connect v2 drops `Request[T]`/`Response[T]` and per-handler options: handlers register on a `*connect.Server`, and codecs go to `connecthttp.Mount` (`WithCodecs` replaces the defaults). `connectbridge` depends only on `Send(*T) error`, so it serves v1 callers too.
 
 ## Gotchas
@@ -69,4 +70,4 @@ Work is ranked by mission (`~/.claude/skills/retriage/CONVENTIONS.md`); `~/.clau
 github.com/panyam/servicekit
 ```
 
-Packages: `http/` (+ `http/protocodec`, `http/grpcutil`, `http/webhooks`), `grpcws/`, `middleware/`, `clients/typescript/`; separate module `hybrid/`
+Packages: `http/` (+ `http/protocodec`, `http/grpcutil`, `http/webhooks`), `grpcws/`, `middleware/`, `clients/typescript/`; separate modules `hybrid/` and `trpc/`

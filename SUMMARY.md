@@ -35,6 +35,14 @@ Both server and client use a two-layer architecture:
 
 **Key principle**: Control messages (ping/pong/error) are **always JSON** at the transport layer, regardless of what codec is used for data messages. This ensures consistent communication even with binary protocols.
 
+## Recent Changes (2026-12-18)
+
+### tRPC v11 wire (Issue #88, PR #89)
+- New module `github.com/panyam/servicekit/trpc` serves a `@trpc/client` frontend from Go: `httpLink`, `httpBatchLink`, `httpBatchStreamLink` and `wsLink` on one handler. It's a stopgap for apps moving off a Node tRPC server
+- Procedures register with `trpc.Query`, `trpc.Mutation` and `trpc.Subscription`. `trpc.SuperJSON` maps `Date` to `time.Time`
+- `WithResume` replays from an `http.EventStore` after `lastEventId`. `Sink.Live` closes the gap between listening and replaying. `NotifyReconnect` plugs into `WithOnShutdown`
+- `TestInterop` runs `@trpc/client` 11.37.1 against two Go servers in the `trpc` CI group. `trpc/WIRE.md` records the wire
+
 ## Recent Changes (2026-11-22)
 
 ### Trusted proxies (Issue #67, PR #68)

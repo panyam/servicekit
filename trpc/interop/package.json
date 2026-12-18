@@ -1,0 +1,17 @@
+{
+  "name": "servicekit-trpc-interop",
+  "private": true,
+  "type": "module",
+  "description": "Runs the real @trpc/client against servicekit's Go trpc package. Go's TestInterop starts the servers and runs this suite.",
+  "scripts": {
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@trpc/client": "11.37.1",
+    "superjson": "2.2.7"
+  },
+  "devDependencies": {
+    "@trpc/server": "11.37.1"
+  },
+  "packageManager": "pnpm@12.11.2"
+}

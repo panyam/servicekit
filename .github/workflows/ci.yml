@@ -44,6 +44,24 @@ jobs:
           cache-dependency-path: hybrid/go.sum
       - run: make ci-hybrid
 
+  trpc:
+    if: vars.CI_MODE != 'local' || github.event.pull_request.head.repo.fork
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: trpc/go.mod
+          cache-dependency-path: trpc/go.sum
+      # pnpm's version comes from packageManager in trpc/interop/package.json.
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: trpc/interop/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: make ci-trpc
+
   ts-client:
     if: vars.CI_MODE != 'local' || github.event.pull_request.head.repo.fork
     runs-on: ubuntu-latest

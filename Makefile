@@ -1,4 +1,4 @@
-.PHONY: test test-race vet check-deps vulncheck exercise cover cover-html cover-func testall ci ci-versions ci-go ci-hybrid ci-ts prepush hooks
+.PHONY: test test-race vet check-deps vulncheck exercise cover cover-html cover-func testall ci ci-versions ci-go ci-hybrid ci-trpc ci-ts prepush hooks
 
 REPORT_DIR := test-reports
 
@@ -16,10 +16,11 @@ vet:
 check-deps:
 	scripts/check-deps.sh
 
-# Scans the root module and hybrid/ with govulncheck, failing if either fails (panyam/ci-actions#11).
+# Scans the root module, hybrid/ and trpc/ with govulncheck, failing if any fails (panyam/ci-actions#11).
 vulncheck:
 	go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
 	cd hybrid && go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
+	cd trpc && go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
 
 # The observable_relay mission's exercise (issue 51): 300 grpcws subscribers,
 # 10 that never read, checked against /metrics.
@@ -57,6 +58,9 @@ ci-go:
 
 ci-hybrid:
 	scripts/ci.sh hybrid
+
+ci-trpc:
+	scripts/ci.sh trpc
 
 ci-ts:
 	scripts/ci.sh ts

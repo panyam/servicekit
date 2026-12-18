@@ -2,7 +2,7 @@
 # CI for servicekit, run by `make ci` and `make ci-<group>`. GitHub's ci.yml runs one group per
 # job, and a local run (scripts/local-ci) runs them all, so both execute the same commands.
 #
-#   scripts/ci.sh all|versions|go|hybrid|ts
+#   scripts/ci.sh all|versions|go|hybrid|trpc|ts
 #
 # Each group adds a count to the `local-ci-summary:` line printed at the end, which also goes to
 # $GITHUB_STEP_SUMMARY when it's set.
@@ -81,6 +81,17 @@ hybrid() {
   cd "$root"
 }
 
+# trpc/ is its own module too. Its TestInterop runs the pinned @trpc/client from trpc/interop
+# against the Go server, and TRPC_INTEROP=1 makes a missing install fail instead of skip.
+trpc() {
+  cd "$root/trpc"
+  go vet ./...
+  (cd interop && pnpm install --frozen-lockfile)
+  TRPC_INTEROP=1 gotest trpc -race ./...
+  note "trpc interop"
+  cd "$root"
+}
+
 # test/exports.test.mjs resolves the package's entry points, which name files in dist. dist is
 # tracked, so the build's output is restored afterwards when dist was clean before.
 ts() {
@@ -105,12 +116,13 @@ ts() {
 
 group=${1:-all}
 case "$group" in
-  all) step versions versions; step go go_root; step hybrid hybrid; step ts ts ;;
+  all) step versions versions; step go go_root; step hybrid hybrid; step trpc trpc; step ts ts ;;
   versions) step versions versions ;;
   go) step go go_root ;;
   hybrid) step hybrid hybrid ;;
+  trpc) step trpc trpc ;;
   ts) step ts ts ;;
-  *) echo "usage: $0 all|versions|go|hybrid|ts" >&2; exit 2 ;;
+  *) echo "usage: $0 all|versions|go|hybrid|trpc|ts" >&2; exit 2 ;;
 esac
 
 line="local-ci-summary: $group passed"

@@ -452,6 +452,26 @@ http.ListenAndServe(":8080", m.Handler(middleware.NewRequestID().Middleware))
 
 The full example is `hybrid/demo`. `make -C hybrid exercise` checks that gateway JSON, Connect, gRPC-Web and grpcws return the same JSON, over cleartext and again over TLS.
 
+### Template 10b: A @trpc/client Frontend Served from Go
+
+`github.com/panyam/servicekit/trpc` is a separate module. It speaks tRPC v11 to an unchanged TypeScript client. Use it only for apps moving off a Node tRPC server.
+
+```go
+r := trpc.NewRouter(trpc.WithTransformer(trpc.SuperJSON))      // match the client's transformer
+trpc.Query(r, "get-session", func(ctx context.Context, in GetIn) (*Session, error) {
+    return nil, trpc.NewError(trpc.NotFound, "no session").WithData(map[string]any{"sessionId": in.ID})
+})
+trpc.Subscription(r, "events", func(ctx context.Context, in EvIn, s *trpc.Sink[Ev]) error {
+    ch := hub.Listen(in.SessionID); defer hub.Unlisten(ch)
+    if err := s.Live(); err != nil { return err }           // after listening: replays what was missed
+    for { select { case ev := <-ch: s.SendTracked(ev.ID, ev); case <-ctx.Done(): return nil } }
+}, trpc.WithResume(store, func(in EvIn) string { return in.SessionID }))
+mux.Handle("/trpc/", r.Handler("/trpc"))                        // HTTP links and wsLink
+gohttp.ListenAndServeGraceful(srv, gohttp.WithOnShutdown(r.NotifyReconnect))
+```
+
+Publishers call `trpc.StoreEvent(store, stream, id, ev)` before they publish. See `trpc/README.md` for the versions the interop test covers.
+
 ### Template 11: Prometheus Metrics for Connections and Requests
 
 ```go
