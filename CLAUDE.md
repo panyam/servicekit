@@ -23,6 +23,7 @@ CI lives in `scripts/ci.sh`. Each job in `.github/workflows/ci.yml` sets up tool
 - **All writes through Writer** — never write directly to `*websocket.Conn` or `http.ResponseWriter` from user code. Use `SendOutput()` / `Writer.Send()`.
 - **Parent OnStart/OnClose** — always call parent when overriding lifecycle hooks (`c.BaseConn.OnStart(conn)`, `c.BaseSSEConn.OnClose()`).
 - **SSE requires WriteTimeout=0** — SSE endpoints are long-lived; `http.Server.WriteTimeout` must be 0 or they'll be killed.
+- **Log through slog, never `log`** — use the connection's `Log()` or the config's `Logger` (nil means `slog.Default()`). Client-caused events log at debug, server-side failures at warn. See `http/DESIGN.md` (#93).
 - **Nil-safe middleware** — all middleware components are no-ops when nil.
 - **Transport/codec separation** — pings/errors are always JSON at transport layer, regardless of data codec.
 - **No real gRPC server for tests** — grpcws integration tests use channel-driven test doubles satisfying the stream interfaces. No protobuf codegen needed.

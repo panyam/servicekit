@@ -37,6 +37,13 @@ Both server and client use a two-layer architecture:
 
 ## Recent Changes (2026-12-18)
 
+### Logging, Connect error codes and fixes (PR #95)
+- Connection logs go through `log/slog` (#93). `WSConnConfig.Logger` and `SSEConnConfig.Logger` reach every connection, and nil means `slog.Default()`, which drops the debug-level lifecycle lines
+- `hybrid.GRPCStatusInterceptor` gives Connect and gRPC-Web clients the gRPC status code and message from service code (#69)
+- `trpc` sends `stopped` after a subscription's error, as `@trpc/server` does (#94)
+- `JSONGet` returns decode errors instead of exiting the process through goutils' `JsonDecodeBytes` (panyam/goutils#16)
+- x/net v0.65.0 for GO-2026-7051 (#84). `TestWSLoad_SlowConsumer` measures against a baseline run and no longer flakes (#72)
+
 ### tRPC v11 wire (Issue #88, PR #89)
 - New module `github.com/panyam/servicekit/trpc` serves a `@trpc/client` frontend from Go: `httpLink`, `httpBatchLink`, `httpBatchStreamLink` and `wsLink` on one handler. It's a stopgap for apps moving off a Node tRPC server
 - Procedures register with `trpc.Query`, `trpc.Mutation` and `trpc.Subscription`. `trpc.SuperJSON` maps `Date` to `time.Time`
