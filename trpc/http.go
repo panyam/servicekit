@@ -9,6 +9,8 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+
+	"github.com/gorilla/websocket"
 )
 
 // WithMaxBodyBytes caps a POST body. A larger body fails with
@@ -20,6 +22,8 @@ func WithMaxBodyBytes(n int64) Option {
 const defaultMaxBody = 1 << 20
 
 // Handler serves the router under prefix, such as "/trpc", on one route.
+// A WebSocket upgrade request is served as wsLink's endpoint, so the client
+// can use the same URL for both links.
 // Mount it on the prefix and everything below it:
 //
 //	mux.Handle("/trpc/", r.Handler("/trpc"))
@@ -44,6 +48,10 @@ type httpCall struct {
 }
 
 func (r *Router) serveHTTP(w http.ResponseWriter, req *http.Request, prefix string) {
+	if websocket.IsWebSocketUpgrade(req) {
+		r.serveWS(w, req)
+		return
+	}
 	if req.Method == http.MethodHead {
 		w.WriteHeader(http.StatusNoContent)
 		return

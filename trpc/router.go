@@ -4,6 +4,10 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"net/http"
+	"sync"
+
+	gohttp "github.com/panyam/servicekit/http"
 )
 
 // ProcedureType is the kind of a procedure: query, mutation or subscription.
@@ -25,11 +29,18 @@ type Router struct {
 	transformer Transformer
 	onError     func(ctx context.Context, path string, err error)
 	maxBody     int64
+
+	wsConfig *gohttp.WSConnConfig
+	wsOnce   sync.Once
+	wsServe  http.HandlerFunc
 }
 
 type procedure struct {
 	typ  ProcedureType
 	call func(ctx context.Context, input json.RawMessage) (any, error)
+	// subscribe decodes a subscription's input and returns the function
+	// that runs it, so a bad input fails before "started" is sent.
+	subscribe func(ctx context.Context, input json.RawMessage, lastEventID string, em emitter) (func() error, error)
 }
 
 // Option configures a Router.
