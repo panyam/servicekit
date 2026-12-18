@@ -29,6 +29,7 @@ type Router struct {
 	transformer Transformer
 	onError     func(ctx context.Context, path string, err error)
 	maxBody     int64
+	maxBatch    int
 
 	wsConfig *gohttp.WSConnConfig
 	wsOnce   sync.Once
@@ -61,6 +62,17 @@ func WithTransformer(t Transformer) Option {
 // internal error, which the client only sees as "Internal server error".
 func WithOnError(fn func(ctx context.Context, path string, err error)) Option {
 	return func(r *Router) { r.onError = fn }
+}
+
+// WithMaxBatchSize caps the calls in one batch, as @trpc/server's
+// maxBatchSize does. An HTTP batch with more paths fails as a whole with
+// BAD_REQUEST, and none of its calls run. A WebSocket frame holding a
+// larger array runs none of its requests either: each one with a number or
+// string id gets the error under that id, and a frame with no such id gets
+// a single error with a null id. A request sent on its own is never
+// limited. n <= 0, the default, means no limit.
+func WithMaxBatchSize(n int) Option {
+	return func(r *Router) { r.maxBatch = n }
 }
 
 // NewRouter returns an empty Router.
