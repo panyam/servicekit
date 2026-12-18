@@ -82,4 +82,4 @@ A tracked event repeats its id inside `data`, and the transformer serializes tha
 {"json":"1970-01-01T00:00:00.000Z","meta":{"values":["Date"],"v":1}}
 ```
 
-Dates are `toISOString()`: UTC with milliseconds. `undefined` becomes `null` with the type `undefined`. An undefined root input has no `json` key at all. `meta.referentialEqualities` lists repeated references. Without `dedupe`, `json` still holds every copy, so this package ignores it.
+Dates are `toISOString()`: UTC with milliseconds. `undefined` becomes `null` with the type `undefined`, at the root too (`{"json":null,"meta":{"values":["undefined"],"v":1}}`). `JSON.stringify` drops a `json` key that is `undefined`, so the decoder also accepts an envelope with no `json`. `meta.referentialEqualities` lists repeated references. Without `dedupe`, `json` still holds every copy, so this package ignores it.
