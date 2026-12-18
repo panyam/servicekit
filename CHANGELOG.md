@@ -20,6 +20,7 @@ and are not back-filled here.
 ### Fixed
 
 - `TestWSLoad_SlowConsumer` no longer closes healthy readers on a busy runner under `-race` (issue 72).
+- `JSONGet` returns an error for a body that isn't JSON. It used to call goutils' `JsonDecodeBytes`, which exits the process with `log.Fatal`. It also returns a failed body read, which it used to drop.
 
 ### Dependencies
 
