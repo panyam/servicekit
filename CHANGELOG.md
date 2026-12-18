@@ -5,6 +5,30 @@ All notable changes to this project are documented here. The format follows
 [Semantic Versioning](https://semver.org/). Releases up to v0.1.5 were tag-only
 and are not back-filled here.
 
+## [v0.2.16] - 2026-12-18
+
+This release ships PR 95. Connection logs move to `log/slog`, so a server with no logger no longer prints a line for every connection. Connect and gRPC-Web clients of a hybrid server get the right status code. It also fixes a `JSONGet` call that could exit the process, and moves x/net past GO-2026-7051.
+
+### Changed
+
+- Connection logs go through `log/slog` (issue 93). Anything a client can cause logs at debug: starts, closes, upgrade and read failures, pongs. Server-side failures log at warn, and graceful shutdown progress at info. `slog.Default()` drops debug records, so a server that sets no logger no longer gets per-connection lines on stderr. Set `WSConnConfig.Logger` or `SSEConnConfig.Logger` to a debug-level logger to see them.
+- `trpc`: a subscription that fails after `started` gets its error and then `stopped`, as from `@trpc/server`. Bad input still gets the error alone (issue 94).
+
+### Added
+
+- `Logger` fields on `WSConnConfig`, `SSEConnConfig`, `BaseConn`, `BaseSSEConn`, `SSEHub` and `URLWaiter`, and a `WithLogger` option for `ListenAndServeGraceful`. A connection's own `Logger` wins over the config's. `BaseConn.Log` and `BaseSSEConn.Log` return the logger with `conn` and `conn_id` attached.
+- `hybrid.GRPCStatusInterceptor`: pass it to `connect.NewServer`, and a handler's `status.Errorf(codes.NotFound, ...)` reaches Connect clients as `not_found` with its message, and gRPC-Web clients as `grpc-status: 5`. Without it they got `unknown` and no message (issue 69).
+
+### Fixed
+
+- `JSONGet` returns an error for a non-JSON body. It used to call goutils' `JsonDecodeBytes`, and `JsonDecodeBytes` exited the process with `log.Fatal`. It used to drop a failed body read, and now returns it.
+- `TestWSLoad_SlowConsumer` no longer fails on a busy runner under `-race` (issue 72).
+
+### Dependencies
+
+- golang.org/x/net v0.61.0 -> v0.65.0 in all three modules, for GO-2026-7051 (issue 84). x/sys moves to v0.51.0 and x/text to v0.45.0.
+- github.com/panyam/goutils v0.1.19 -> v0.1.20 in all three modules. v0.1.20 stops `JsonDecodeBytes`, `JsonReadFile` and `JsonWriteFile` from exiting the process (goutils issue 16).
+
 ## [v0.2.14] - 2026-12-18
 
 This release adds the `trpc` module, `github.com/panyam/servicekit/trpc`. It serves a TypeScript frontend built on `@trpc/client` from Go, with the frontend unchanged. It's meant for apps moving off a Node tRPC server. The root module's code is the same as in v0.2.13.
