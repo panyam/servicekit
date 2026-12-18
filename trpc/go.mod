@@ -11,7 +11,7 @@ require (
 
 require (
 	github.com/panyam/gocurrent v0.1.7 // indirect
-	github.com/panyam/goutils v0.1.19 // indirect
+	github.com/panyam/goutils v0.1.20 // indirect
 	golang.org/x/net v0.65.0 // indirect
 	golang.org/x/time v0.15.0 // indirect
 )
