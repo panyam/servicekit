@@ -8,8 +8,6 @@ github.com/panyam/gocurrent v0.1.7 h1:3VTodw3DlkbIZC5jsNWk123PT530W7HYeL3Gapf2ZU
 github.com/panyam/gocurrent v0.1.7/go.mod h1:Va/4UmIZcJglMVBlvMubxWSBOBO+088TIOXd3o4O31M=
 github.com/panyam/goutils v0.1.19 h1:UK04CyFrSkMcPuptThonaz7hu1rS1TIym5xpZRsPLAk=
 github.com/panyam/goutils v0.1.19/go.mod h1:821xul2vaEeyUAaCqJQB4VO5Z/1xO5S6n3/gjbypoS0=
-github.com/panyam/servicekit v0.2.13 h1:Nwdy4qS2qcpiELUVRb/Eq0zrsDxkQa7CLaE7rNS614M=
-github.com/panyam/servicekit v0.2.13/go.mod h1:XeqO7c6Mu9XtHWVb4xdlhd0rGka4AGcobYB2n22LTiU=
 github.com/pmezard/go-difflib v1.0.0 h1:4DBwDE0NGyQoBHbLQYPwSUPoCMWR5BEzIk/f1lZbAQM=
 github.com/pmezard/go-difflib v1.0.0/go.mod h1:iKH77koFhYxTK1pcRnkKkqfTogsbg7gZNVY4sRDYZ/4=
 github.com/stretchr/testify v1.10.0 h1:Xv5erBjTwe/5IxqUQTdXv5kgmIvbHo3QQyRwhJsOfJA=

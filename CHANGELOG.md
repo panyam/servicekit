@@ -5,6 +5,22 @@ All notable changes to this project are documented here. The format follows
 [Semantic Versioning](https://semver.org/). Releases up to v0.1.5 were tag-only
 and are not back-filled here.
 
+## [v0.2.14] - 2026-12-18
+
+This release adds the `trpc` module, `github.com/panyam/servicekit/trpc`. It serves a TypeScript frontend built on `@trpc/client` from Go, with the frontend unchanged. It's meant for apps moving off a Node tRPC server. The root module's code is the same as in v0.2.13.
+
+### Added
+
+- `trpc`: a separate Go module that serves the tRPC v11 wire. One handler serves `httpLink`, `httpBatchLink`, `httpBatchStreamLink` (JSON Lines) and `wsLink`. Procedures register with `trpc.Query`, `trpc.Mutation` and `trpc.Subscription` (PR 89, issue 88).
+- `trpc.SuperJSON` sends `time.Time` as a superjson `Date`. An input with any other superjson type fails with `BAD_REQUEST`, naming the type and its path.
+- `trpc.WithResume` replays missed subscription events from an `http.EventStore` after `lastEventId`. `Sink.Live` makes sure an event published during the reconnect arrives exactly once.
+- `Router.Drain` sends tRPC's reconnect notification, waits for clients to leave, and closes the rest with 1012. `WithMaxBatchSize` caps HTTP batches and WebSocket array frames, as `@trpc/server`'s `maxBatchSize` does (PR 91, issue 90).
+- `trpc/WIRE.md` records the wire shapes. `TestInterop` runs `@trpc/client` 11.37.1 against the Go server in the new `trpc` CI group.
+
+### Dependencies
+
+- gocurrent v0.1.5 -> v0.1.7 and goutils v0.1.17 -> v0.1.19 in `go.mod`, `hybrid/go.mod` and `trpc/go.mod`.
+
 ## [v0.2.10] - 2026-12-09
 
 A dependency-only release that picks up new versions of its dependencies.
