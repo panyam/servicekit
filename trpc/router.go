@@ -24,6 +24,7 @@ type Router struct {
 	procs       map[string]*procedure
 	transformer Transformer
 	onError     func(ctx context.Context, path string, err error)
+	maxBody     int64
 }
 
 type procedure struct {
