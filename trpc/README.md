@@ -92,4 +92,6 @@ const client = createTRPCClient<AppRouter>({
 
 `go test ./...` runs the unit tests. `TestInterop` skips until you run `pnpm install` in `interop/`, and `make ci-trpc` at the repo root runs it the way CI does.
 
+To move to a newer tRPC, bump the pins in `interop/package.json` and run `pnpm install` there. pnpm 12 refuses a release younger than its minimum age, so it lists a fresh version under `minimumReleaseAgeExclude` in `interop/pnpm-workspace.yaml`. Then run `make ci-trpc`, check any changed shapes against `@trpc/server`'s source, and update WIRE.md and the table above.
+
 Releases are tagged `trpc/vX.Y.Z`, with the X.Y.Z of the root release it was tested against, as `hybrid` does. The module requires a released servicekit, never a `replace`.
