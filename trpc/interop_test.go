@@ -60,6 +60,9 @@ func fixtureRouter(name string, h *hub, last *atomic.Value) *Router {
 			}
 		}
 	}, WithResume(h.store, func(in streamIn) string { return in.Stream }))
+	Subscription(r, "fails", func(ctx context.Context, _ struct{}, s *Sink[tick]) error {
+		return NewError(NotFound, "no stream")
+	})
 	return r
 }
 

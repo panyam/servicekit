@@ -147,6 +147,27 @@ func TestWSSubscription(t *testing.T) {
 	c.expect(`{"id":3,"result":{"type":"started"}}`)
 	c.expect(`{"id":3,"result":{"type":"data","data":{"n":1}}}`)
 	c.expect(`{"id":3,"error":{"message":"boom","code":-32009,"data":{"code":"CONFLICT","httpStatus":409,"path":"fail"}}}`)
+	// @trpc/server follows an error after "started" with "stopped" (issue 94).
+	c.expect(`{"id":3,"result":{"type":"stopped"}}`)
+
+	// A subscription that fails before "started" gets the error alone, as
+	// from @trpc/server. The next frame belongs to id 5.
+	c.send(`{"id":4,"method":"subscription","params":{"path":"count","input":"not an object"}}`)
+	var bad struct {
+		ID    int `json:"id"`
+		Error struct {
+			Data struct {
+				Code string `json:"code"`
+			} `json:"data"`
+		} `json:"error"`
+	}
+	got := c.next()
+	if err := json.Unmarshal([]byte(got), &bad); err != nil || bad.ID != 4 || bad.Error.Data.Code != "BAD_REQUEST" {
+		t.Fatalf("got %s, want a BAD_REQUEST error for id 4", got)
+	}
+	c.send(`{"id":5,"method":"subscription","params":{"path":"count","input":{"to":0}}}`)
+	c.expect(`{"id":5,"result":{"type":"started"}}`)
+	c.expect(`{"id":5,"result":{"type":"stopped"}}`)
 }
 
 func TestWSSubscriptionStopAndDuplicate(t *testing.T) {

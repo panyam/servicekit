@@ -152,3 +152,31 @@ test('wsLink: connectionParams, calls, and a subscription that resumes on a new 
     await wsClient.close();
   }
 });
+
+// The server sends started, the error, then stopped, as @trpc/server does
+// (issue 94). wsLink ends the subscription on the error, and the extra
+// stopped frame must not break the client.
+test('wsLink: a subscription that fails after starting', async () => {
+  const wsClient = createWSClient({ url: async () => (await fetch(control + '/current')).text() });
+  const client = createTRPCUntypedClient({
+    links: [wsLink({ client: wsClient, transformer: superjson })],
+  });
+  try {
+    let started = 0;
+    let failed;
+    client.subscription('fails', {}, {
+      onStarted: () => started++,
+      onError: (e) => (failed = e),
+    });
+    await waitFor('the error', () => failed !== undefined);
+    assert.equal(started, 1);
+    assert.ok(failed instanceof TRPCClientError);
+    assert.equal(failed.data.code, 'NOT_FOUND');
+    assert.equal(failed.message, 'no stream');
+
+    const who = await client.query('whoami');
+    assert.equal(who.auth, '');
+  } finally {
+    await wsClient.close();
+  }
+});
