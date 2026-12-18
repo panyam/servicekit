@@ -7,13 +7,10 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"log/slog"
 	"net/http"
 	"strings"
 	"sync"
 	"time"
-
-	gut "github.com/panyam/goutils/utils"
 )
 
 // Default HTTP clients with TLS verification enabled. Suitable for calls to
@@ -220,8 +217,11 @@ func NewBytesRequest(method string, endpoint string, body []byte) (req *http.Req
 	return NewRequest(method, endpoint, bodyReader)
 }
 
-// JSONGet performs a GET and decodes the body via gut.JsonDecodeBytes.
+// JSONGet performs a GET and decodes the body as JSON into an any.
 // onReq, if non-nil, is invoked to customize the request before sending.
+// A failed read or a body that isn't JSON returns a nil result and the
+// error, with resp still set so the caller can inspect the status. JSONGet
+// does not check the status code.
 //
 // Prefer Call[T] for typed responses; JSONGet remains for callers that
 // want the raw response alongside the decoded body.
@@ -241,11 +241,11 @@ func JSONGet(url string, onReq func(req *http.Request)) (any, *http.Response, er
 	defer resp.Body.Close()
 	body, err := io.ReadAll(resp.Body)
 	if err != nil {
-		slog.Debug("JSONGet: could not read body", "component", "http", "url", url, "err", err)
+		return nil, resp, err
 	}
-	result, err := gut.JsonDecodeBytes(body)
-	if err != nil {
-		slog.Debug("JSONGet: could not decode body", "component", "http", "url", url, "err", err)
+	var result any
+	if err := json.Unmarshal(body, &result); err != nil {
+		return nil, resp, err
 	}
-	return result, resp, err
+	return result, resp, nil
 }
