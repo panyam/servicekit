@@ -216,14 +216,14 @@ func TestWSLoad_ConcurrentBroadcast(t *testing.T) {
 // One client stops reading while the room broadcasts large frames. With a
 // WriteTimeout it is dropped and reported as write_timeout, and the others
 // get every message.
+//
+// "Didn't hold up the others" is measured against the same broadcast with no
+// stuck client, since on one CPU under -race the delivery alone takes
+// seconds. The write timeout is 2s because 300ms closed healthy readers there
+// too (issue 72).
 func TestWSLoad_SlowConsumer(t *testing.T) {
 	skipIfShort(t)
-	obs := newRecordingObserver()
-	r := newRoom()
-	r.writeTimeout = 300 * time.Millisecond
-	r.observer = obs
-	pool := dialPool(t, r, serveRoom(t, r), 10, 1)
-
+	const writeTimeout = 2 * time.Second
 	// 40 x 256KB is far more than loopback buffers hold for a client that
 	// never reads (see the stuck-client gotcha in CLAUDE.md).
 	big := strings.Repeat("x", 256<<10)
@@ -231,12 +231,29 @@ func TestWSLoad_SlowConsumer(t *testing.T) {
 	for i := range msgs {
 		msgs[i] = fmt.Sprintf("%d:%s", i, big)
 	}
+
+	base := newRoom()
+	base.writeTimeout = writeTimeout
+	basePool := dialPool(t, base, serveRoom(t, base), 9, 0)
+	baseStart := time.Now()
+	base.broadcastEach(msgs).Wait()
+	if err := basePool.WaitEach(int64(len(msgs)), 10*time.Second); err != nil {
+		t.Fatalf("baseline: %v", err)
+	}
+	baseline := time.Since(baseStart)
+	basePool.Close()
+
+	obs := newRecordingObserver()
+	r := newRoom()
+	r.writeTimeout = writeTimeout
+	r.observer = obs
+	pool := dialPool(t, r, serveRoom(t, r), 10, 1)
 	start := time.Now()
 	sent := make(chan struct{})
 	go func() { r.broadcastEach(msgs).Wait(); close(sent) }()
 	select {
 	case <-sent:
-	case <-time.After(10 * time.Second):
+	case <-time.After(10*time.Second + writeTimeout):
 		t.Fatal("broadcast to the stuck client never returned")
 	}
 
@@ -248,8 +265,9 @@ func TestWSLoad_SlowConsumer(t *testing.T) {
 	if len(got) != 1 || got[0].reason != CloseWriteTimeout {
 		t.Fatalf("closes = %+v, want one write_timeout", got)
 	}
-	if elapsed := time.Since(start); elapsed > 5*time.Second {
-		t.Fatalf("broadcast took %v; the stuck client held up the others", elapsed)
+	limit := baseline + writeTimeout + time.Second
+	if elapsed := time.Since(start); elapsed > limit {
+		t.Fatalf("broadcast took %v, over %v (baseline %v + write timeout + 1s); the stuck client held up the others", elapsed, limit, baseline)
 	}
 }
 
