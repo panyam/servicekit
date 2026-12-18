@@ -5,6 +5,26 @@ All notable changes to this project are documented here. The format follows
 [Semantic Versioning](https://semver.org/). Releases up to v0.1.5 were tag-only
 and are not back-filled here.
 
+## [Unreleased]
+
+### Changed
+
+- Connection logs go through `log/slog` (issue 93). Anything a client can cause logs at debug: starts, closes, upgrade and read failures, pongs. Server-side failures log at warn. `slog.Default()` drops debug records, so a server that sets no logger no longer gets per-connection lines on stderr. Set `WSConnConfig.Logger` or `SSEConnConfig.Logger` to get them back. A connection's own `BaseConn.Logger` or `BaseSSEConn.Logger` wins over the config's.
+- `trpc`: a subscription that fails after `started` gets its error and then `stopped`, as from `@trpc/server` (issue 94).
+
+### Added
+
+- `Logger` fields on `WSConnConfig`, `SSEConnConfig`, `BaseConn`, `BaseSSEConn`, `SSEHub` and `URLWaiter`, plus a `WithLogger` option for `ListenAndServeGraceful`. `BaseConn.Log` and `BaseSSEConn.Log` return the logger with `conn` and `conn_id` attached.
+- `hybrid.GRPCStatusInterceptor`: pass it to `connect.NewServer`, and a handler's `status.Errorf(codes.NotFound, ...)` reaches Connect and gRPC-Web clients as NotFound with its message. Without it they got Unknown and no message (issue 69).
+
+### Fixed
+
+- `TestWSLoad_SlowConsumer` no longer closes healthy readers on a busy runner under `-race` (issue 72).
+
+### Dependencies
+
+- golang.org/x/net v0.61.0 -> v0.65.0 in all three modules, for GO-2026-7051 (issue 84). x/sys moves to v0.51.0 and x/text to v0.45.0.
+
 ## [v0.2.14] - 2026-12-18
 
 This release adds the `trpc` module, `github.com/panyam/servicekit/trpc`. It serves a TypeScript frontend built on `@trpc/client` from Go, with the frontend unchanged. It's meant for apps moving off a Node tRPC server. The root module's code is the same as in v0.2.13.

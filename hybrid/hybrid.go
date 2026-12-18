@@ -26,7 +26,7 @@
 //
 //	m := hybrid.NewMux()
 //	m.Gateway("/v1/", gw)
-//	cs := connect.NewServer()
+//	cs := connect.NewServer(hybrid.GRPCStatusInterceptor())
 //	genconnect.RegisterGameServiceHandler(cs, connectImpl)
 //	m.Connect(cs, pj.ConnectOption())
 //	m.Handle("/ws/v1/games/{game_id}/watch", gohttp.WSServe(watch, nil))

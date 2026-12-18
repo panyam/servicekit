@@ -73,7 +73,7 @@ A client message is one request or a JSON array of them (`rpc/parseTRPCMessage.t
 | error | `{"id":1,"error":shape}`. A frame that doesn't parse gets `"id":null` |
 | server restarting | `{"id":null,"method":"reconnect"}` |
 
-A subscription that fails after `started` gets its error and then `stopped`, without waiting for the client. One that fails before `started` (bad input, a resume store that refuses) gets the error alone. `@trpc/server` does the same: it sends `stopped` after any run that got past `started`, and returns early when setup fails (`adapters/ws.ts`). `wsLink` ends the subscription on the error and ignores the `stopped`.
+A subscription that fails after `started` gets its error and then `stopped`, without waiting for the client. One that fails before `started` (input that does not decode) gets the error alone. `@trpc/server` does the same: it sends `stopped` after any run that got past `started`, and returns early when setup fails (`adapters/ws.ts`). `wsLink` ends the subscription on the error and ignores the `stopped`.
 
 After the reconnect notification, wsLink closes its old socket on its own once its subscriptions have moved. `Drain` closes any socket still open after its grace period with code 1012.
 

@@ -463,6 +463,18 @@ config := &gohttp.WSConnConfig{
 r.HandleFunc("/ws", gohttp.WSServe(handler, config))
 ```
 
+### Logging
+
+Connections log through `log/slog`. Starts, closes and anything a client can cause go at debug level, and server-side failures at warn. With no logger set they go to `slog.Default()`, which drops the debug lines. To see them, pass a logger on the config:
+
+```go
+config := gohttp.DefaultWSConnConfig()
+config.Logger = slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelDebug}))
+r.HandleFunc("/ws", gohttp.WSServe(handler, config))
+```
+
+`SSEConnConfig.Logger` does the same for SSE, and `WithLogger` for `ListenAndServeGraceful`. Inside a connection, `c.Log()` returns its logger with `conn` and `conn_id` attached.
+
 ### Environment-specific Configurations
 
 ```go
