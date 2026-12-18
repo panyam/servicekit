@@ -2,7 +2,7 @@ package http
 
 import (
 	"crypto/tls"
-	"log"
+	"log/slog"
 	"net/http"
 	"time"
 )
@@ -38,6 +38,10 @@ type URLWaiter struct {
 	// Func versions of above so we can do something dynamcially on each iteration
 	RequestFunc  func(iter int, prevError error) (*http.Request, error)
 	ValidateFunc func(req *http.Request, resp *http.Response) error
+
+	// Logger receives each attempt: failures and the final success at info
+	// level, so a waiting startup shows progress. Nil means slog.Default().
+	Logger *slog.Logger
 }
 
 // Runs the "waiter".
@@ -56,11 +60,12 @@ func (u *URLWaiter) Run() (success bool, iter int, err error) {
 	if u.DelayBetweenChecks <= 0 {
 		u.DelayBetweenChecks = time.Second * 10
 	}
+	logger := orDefault(u.Logger).With("component", "urlwaiter", "url", u.Url)
 	for iter = 0; ; iter += 1 {
 		if u.RequestFunc != nil {
 			req, err = u.RequestFunc(iter, err)
 			if req == nil {
-				log.Println("Could not create any requests, returning")
+				logger.Debug("RequestFunc returned no request, giving up", "iter", iter, "err", err)
 				return false, iter, err
 			}
 		} else {
@@ -72,14 +77,14 @@ func (u *URLWaiter) Run() (success bool, iter int, err error) {
 			}
 		}
 		if err != nil {
-			log.Println("error creating request: ", err)
+			logger.Debug("could not create request", "iter", iter, "err", err)
 			return false, iter, err
 		}
 		resp, err = Call[any](req.Context(), req, WithClient(urlPingHttpClient))
 		if err != nil {
-			log.Println("Error calling URl: ", u.Url, err)
+			logger.Info("not ready, will retry", "iter", iter, "err", err)
 		} else {
-			log.Println("Success calling URL: ", u.Url, resp)
+			logger.Info("ready", "iter", iter, "resp", resp)
 			return
 		}
 		time.Sleep(u.DelayBetweenChecks)

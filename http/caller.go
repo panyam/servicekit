@@ -7,7 +7,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"log"
+	"log/slog"
 	"net/http"
 	"strings"
 	"sync"
@@ -241,11 +241,11 @@ func JSONGet(url string, onReq func(req *http.Request)) (any, *http.Response, er
 	defer resp.Body.Close()
 	body, err := io.ReadAll(resp.Body)
 	if err != nil {
-		log.Println("Error reading body: ", string(body), err)
+		slog.Debug("JSONGet: could not read body", "component", "http", "url", url, "err", err)
 	}
 	result, err := gut.JsonDecodeBytes(body)
 	if err != nil {
-		log.Println("Error decoding json: ", string(body), err)
+		slog.Debug("JSONGet: could not decode body", "component", "http", "url", url, "err", err)
 	}
 	return result, resp, err
 }

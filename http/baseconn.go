@@ -3,7 +3,7 @@ package http
 import (
 	"encoding/json"
 	"io"
-	"log"
+	"log/slog"
 	"net/http"
 	"sync/atomic"
 	"time"
@@ -95,6 +95,10 @@ type BaseConn[I any, O any] struct {
 	// when it is nil.
 	Observer ConnObserver
 
+	// Logger receives this connection's logs. WSConnConfig.Logger fills it
+	// in when it is nil, and Log falls back to slog.Default().
+	Logger *slog.Logger
+
 	// Info is what the connection reports itself as to Observer. A zero
 	// Transport reports as "ws".
 	Info ConnInfo
@@ -156,7 +160,7 @@ func (b *BaseConn[I, O]) ReadMessage(conn *websocket.Conn) (I, error) {
 // OnStart initializes the connection after WebSocket upgrade.
 // Creates the Writer with codec-aware encoding.
 func (b *BaseConn[I, O]) OnStart(conn *websocket.Conn) error {
-	log.Printf("Starting %s connection: %s", b.Name(), b.ConnID())
+	b.Log().Debug("connection started")
 
 	b.wsConn = conn
 	b.stats.open(b.Observer, b.info())
@@ -185,7 +189,7 @@ func (b *BaseConn[I, O]) write(conn *websocket.Conn, msg OutgoingMessage[O]) (st
 		return "ping", b.writePing(conn, msg.Ping)
 	} else if msg.Error != nil {
 		if msg.Error == io.EOF {
-			log.Println("Stream closed...", msg.Error)
+			b.Log().Debug("stream ended")
 			return "", nil
 		}
 		return "error", b.writeError(conn, msg.Error)
@@ -218,6 +222,19 @@ func (b *BaseConn[I, O]) defaultObserver(o ConnObserver) {
 	}
 }
 
+func (b *BaseConn[I, O]) defaultLogger(l *slog.Logger) {
+	if b.Logger == nil {
+		b.Logger = l
+	}
+}
+
+// Log returns Logger, or slog.Default() when it is nil, with the
+// connection's name and ID attached. Embedders use it so their lines follow
+// WSConnConfig.Logger too.
+func (b *BaseConn[I, O]) Log() *slog.Logger {
+	return orDefault(b.Logger).With("component", "ws", "conn", b.Name(), "conn_id", b.ConnID())
+}
+
 // writeMessage encodes and sends a typed message.
 func (b *BaseConn[I, O]) writeMessage(conn *websocket.Conn, msg O) error {
 	data, msgType, err := b.Codec.Encode(msg)
@@ -236,7 +253,7 @@ func (b *BaseConn[I, O]) writeError(conn *websocket.Conn, err error) error {
 	}
 	data, marshalErr := json.Marshal(errMsg)
 	if marshalErr != nil {
-		log.Printf("Failed to marshal error message: %v", marshalErr)
+		b.Log().Warn("could not marshal error message", "err", marshalErr)
 		return marshalErr
 	}
 	return conn.WriteMessage(websocket.TextMessage, data)
@@ -253,7 +270,7 @@ func (b *BaseConn[I, O]) writePing(conn *websocket.Conn, ping *PingData) error {
 	}
 	data, marshalErr := json.Marshal(pingMsg)
 	if marshalErr != nil {
-		log.Printf("Failed to marshal ping message: %v", marshalErr)
+		b.Log().Warn("could not marshal ping message", "err", marshalErr)
 		return marshalErr
 	}
 	return conn.WriteMessage(websocket.TextMessage, data)
@@ -276,9 +293,9 @@ func (b *BaseConn[I, O]) SendPing() error {
 }
 
 // HandleMessage processes an incoming message.
-// Default implementation just logs; override in embedding struct.
+// The default logs it at debug level; override in embedding struct.
 func (b *BaseConn[I, O]) HandleMessage(msg I) error {
-	log.Println("Received message:", msg)
+	b.Log().Debug("message received", "msg", msg)
 	return nil
 }
 
@@ -297,7 +314,7 @@ func (b *BaseConn[I, O]) OnClose() {
 		b.Writer.Stop()
 	}
 	b.stats.close(b.Observer, b.info(), CloseClient)
-	log.Printf("Closed %s connection: %s", b.Name(), b.ConnID())
+	b.Log().Debug("connection closed")
 }
 
 // OnTimeout handles read timeout.

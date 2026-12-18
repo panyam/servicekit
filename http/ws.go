@@ -3,7 +3,7 @@ package http
 import (
 	"errors"
 	"io"
-	"log"
+	"log/slog"
 	"net"
 	"net/http"
 	"time"
@@ -57,6 +57,13 @@ type WSConnConfig struct {
 	// Observer is given to every connection that embeds BaseConn and has no
 	// Observer of its own. See ConnObserver.
 	Observer ConnObserver
+
+	// Logger receives connection logs: starts, closes and client-caused
+	// failures at debug level, server-side failures at warn. It is given to
+	// every connection that embeds BaseConn and has no Logger of its own.
+	// Nil means slog.Default(), which drops the debug records unless the
+	// program lowers its level.
+	Logger *slog.Logger
 }
 
 // DefaultWSConnConfig returns a WSConnConfig with sensible defaults:
@@ -107,12 +114,11 @@ func WSServe[I any, S WSConn[I]](handler WSHandler[I, S], config *WSConnConfig) 
 		conn, err := config.Upgrader.Upgrade(rw, req, nil)
 		if err != nil {
 			http.Error(rw, "WS Upgrade failed", 400)
-			log.Println("WS upgrade failed: ", err)
+			orDefault(config.Logger).Debug("websocket upgrade failed", "component", "ws", "err", err)
 			return
 		}
 		defer conn.Close()
 
-		log.Println("Start Handling Conn with: ", ctx)
 		WSHandleConn(conn, ctx, config)
 	}
 }
@@ -136,6 +142,13 @@ func WSHandleConn[I any, S WSConn[I]](conn *websocket.Conn, ctx S, config *WSCon
 	// Before the Reader starts, since ReadMessage reports to the observer.
 	if d, ok := any(ctx).(observerDefaulter); ok && config.Observer != nil {
 		d.defaultObserver(config.Observer)
+	}
+	if d, ok := any(ctx).(loggerDefaulter); ok && config.Logger != nil {
+		d.defaultLogger(config.Logger)
+	}
+	logger := orDefault(config.Logger).With("component", "ws")
+	if l, ok := any(ctx).(interface{ Log() *slog.Logger }); ok {
+		logger = l.Log()
 	}
 	reader := conc.NewReader(func() (I, error) {
 		res, err := ctx.ReadMessage(conn)
@@ -175,7 +188,7 @@ func WSHandleConn[I any, S WSConn[I]](conn *websocket.Conn, ctx S, config *WSCon
 				// Lost connection with conn so can drop off?
 				if ctx.OnTimeout() {
 					reason = ClosePongTimeout
-					log.Printf("Last heart beat more than %d seconds ago.  Killing connection", int(hb_delta))
+					logger.Debug("no data from client, closing", "since", time.Duration(hb_delta*float64(time.Second)))
 					return
 				}
 			}
@@ -184,7 +197,7 @@ func WSHandleConn[I any, S WSConn[I]](conn *websocket.Conn, ctx S, config *WSCon
 			// The Reader reports net.ErrClosed here and not on OutputChan.
 			// That covers a clean close from the client (see the read
 			// wrapper above) and a server-side conn.Close.
-			log.Println("WebSocket reader stopped: ", err)
+			logger.Debug("websocket reader stopped", "err", err)
 			return
 		case result := <-reader.OutputChan():
 			conn.SetReadDeadline(time.Now().Add(config.PongPeriod))
@@ -195,12 +208,12 @@ func WSHandleConn[I any, S WSConn[I]](conn *websocket.Conn, ctx S, config *WSCon
 					// can't keep it alive.
 					var ce *websocket.CloseError
 					if errors.As(result.Error, &ce) {
-						log.Println("WebSocket Closed: ", ce)
+						logger.Debug("websocket closed by client", "err", ce)
 						return
 					}
 					if ctx.OnError(result.Error) != nil {
 						reason = CloseReadError
-						log.Println("Closing due to Error: ", result.Error)
+						logger.Debug("closing after read error", "err", result.Error)
 						return
 					}
 				}
