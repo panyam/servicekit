@@ -10,8 +10,8 @@ require (
 )
 
 require (
-	github.com/panyam/gocurrent v0.1.5 // indirect
-	github.com/panyam/goutils v0.1.17 // indirect
+	github.com/panyam/gocurrent v0.1.7 // indirect
+	github.com/panyam/goutils v0.1.19 // indirect
 	golang.org/x/net v0.61.0 // indirect
 	golang.org/x/time v0.15.0 // indirect
 )
