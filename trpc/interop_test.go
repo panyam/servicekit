@@ -79,7 +79,7 @@ func startFixture(t *testing.T, r *Router) *fixtureServer {
 	go func() {
 		f.served <- gohttp.ListenAndServeGraceful(&http.Server{Handler: r.Handler("/trpc")},
 			gohttp.WithListener(ln), gohttp.WithContext(ctx), gohttp.WithDrainTimeout(time.Second),
-			gohttp.WithOnShutdown(r.NotifyReconnect))
+			gohttp.WithOnShutdown(func() { r.Drain(2 * time.Second) }))
 	}()
 	t.Cleanup(func() {
 		cancel()
@@ -108,7 +108,8 @@ func TestInterop(t *testing.T) {
 	h := newHub()
 	var last atomic.Value
 	last.Store("")
-	a := startFixture(t, fixtureRouter("A", h, &last))
+	routerA := fixtureRouter("A", h, &last)
+	a := startFixture(t, routerA)
 	b := startFixture(t, fixtureRouter("B", h, &last))
 
 	var mu sync.Mutex
@@ -134,6 +135,9 @@ func TestInterop(t *testing.T) {
 		a.served <- nil // for Cleanup
 		h.publish("s", 4)
 		w.Write([]byte("B"))
+	})
+	ctl.HandleFunc("GET /old-conns", func(w http.ResponseWriter, _ *http.Request) {
+		w.Write([]byte(strconv.Itoa(routerA.openConns())))
 	})
 	ctl.HandleFunc("GET /last-subscriber", func(w http.ResponseWriter, _ *http.Request) {
 		w.Write([]byte(last.Load().(string)))
