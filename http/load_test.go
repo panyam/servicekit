@@ -241,6 +241,7 @@ func TestWSLoad_SlowConsumer(t *testing.T) {
 	}
 
 	if err := pool.WaitEach(int64(len(msgs)), 10*time.Second); err != nil {
+		logShortfall(t, obs, pool)
 		t.Fatal(err)
 	}
 	got := obs.waitClose(t)
@@ -249,5 +250,20 @@ func TestWSLoad_SlowConsumer(t *testing.T) {
 	}
 	if elapsed := time.Since(start); elapsed > 5*time.Second {
 		t.Fatalf("broadcast took %v; the stuck client held up the others", elapsed)
+	}
+}
+
+// logShortfall logs every close the server reported and each reader's frame
+// count, so a failed WaitEach shows whether healthy readers were closed too
+// (issue 72).
+func logShortfall(t *testing.T, obs *recordingObserver, pool *loadtest.Pool) {
+	t.Helper()
+	obs.mu.Lock()
+	for _, c := range obs.closed {
+		t.Logf("server closed a connection: %s", c.reason)
+	}
+	obs.mu.Unlock()
+	for i, c := range pool.Readers() {
+		t.Logf("reader %d read %d frames", i, c.Received())
 	}
 }
