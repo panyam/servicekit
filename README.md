@@ -1,0 +1,47 @@
+# local-ci reports
+
+The newest 100 runs of `make ci`, newest first.
+
+| Commit | Result | Branch | Machine | Finished | Took | Summary |
+|-|-|-|-|-|-|-|
+| [6a350222ceb7](6a350222ceb760483734ead2d1d53ef242173d31.md) | passed | `master` | Srirams-MacBook-Pro | 2026-12-18 23:13 UTC | 99s | 492 root Go tests, root exercise, 20 hybrid Go tests, hybrid exercise, 45 trpc Go tests, trpc interop, 26 TS tests |
+| [f84a73c60d17](f84a73c60d1709f650f860153734b8d331f18795.md) | passed | `ci/npm-dist-tag` | Srirams-MacBook-Pro | 2026-12-18 22:52 UTC | 70s | 492 root Go tests, root exercise, 20 hybrid Go tests, hybrid exercise, 45 trpc Go tests, trpc interop, 26 TS tests |
+| [d701eb4b485d](d701eb4b485d9baf9fd951e3c090b2943a882878.md) | passed | `master` | Srirams-MacBook-Pro | 2026-12-18 20:49 UTC | 41s | 492 root Go tests, root exercise, 20 hybrid Go tests, hybrid exercise, 45 trpc Go tests, trpc interop, 26 TS tests |
+| [ed4221297e10](ed4221297e10fbb0dcf21df4d1275a8ef99df08c.md) | passed | `master` | Srirams-MacBook-Pro | 2026-12-18 20:48 UTC | 35s | 492 root Go tests, root exercise, 20 hybrid Go tests, hybrid exercise, 45 trpc Go tests, trpc interop, 26 TS tests |
+| [8c87e225e387](8c87e225e387fabab46ba951dd78073508006196.md) | passed | `master` | Srirams-MacBook-Pro | 2026-12-18 20:46 UTC | 45s | 492 root Go tests, root exercise, 20 hybrid Go tests, hybrid exercise, 45 trpc Go tests, trpc interop, 26 TS tests |
+| [e051c2785dc4](e051c2785dc457880121ecb223d8ec86c4e449cc.md) | passed | `master` | Srirams-MacBook-Pro | 2026-12-18 20:39 UTC | 37s | 492 root Go tests, root exercise, 20 hybrid Go tests, hybrid exercise, 45 trpc Go tests, trpc interop, 26 TS tests |
+| [4def17be0fd5](4def17be0fd59d6678f570bcbb6c78a9172af2d5.md) | passed | `checkpoint/pr-95` | Srirams-MacBook-Pro | 2026-12-18 20:38 UTC | 46s | 492 root Go tests, root exercise, 20 hybrid Go tests, hybrid exercise, 45 trpc Go tests, trpc interop, 26 TS tests |
+| [a7618b216120](a7618b216120a149023096e6634d49ba90ba1d87.md) | passed | `master` | Srirams-MacBook-Pro | 2026-12-18 20:38 UTC | 45s | 492 root Go tests, root exercise, 20 hybrid Go tests, hybrid exercise, 45 trpc Go tests, trpc interop, 26 TS tests |
+| [14226fb3de2e](14226fb3de2e54d8d8b306a8acaf00b774b9c50b.md) | passed | `fix/69-72-84-93-94` | Srirams-MacBook-Pro | 2026-12-18 20:33 UTC | 85s | 492 root Go tests, root exercise, 20 hybrid Go tests, hybrid exercise, 45 trpc Go tests, trpc interop, 26 TS tests |
+| [31270cd1c045](31270cd1c0458265a82d211f65efaa3ac1caf8a4.md) | passed | `fix/69-72-84-93-94` | Srirams-MacBook-Pro | 2026-12-18 20:31 UTC | 89s | 489 root Go tests, root exercise, 20 hybrid Go tests, hybrid exercise, 45 trpc Go tests, trpc interop, 26 TS tests |
+| [c046bf871886](c046bf8718865c88ea3efa0dbe42a4d1440ffd5c.md) | passed | `fix/69-72-84-93-94` | Srirams-MacBook-Pro | 2026-12-18 20:28 UTC | 37s | 489 root Go tests, root exercise, 20 hybrid Go tests, hybrid exercise, 45 trpc Go tests, trpc interop, 26 TS tests |
+| [c780abbc6ac5](c780abbc6ac5d542c3498194f5714de321523976.md) | passed | `fix/69-72-84-93-94` | Srirams-MacBook-Pro | 2026-12-18 20:25 UTC | 42s | 485 root Go tests, root exercise, 20 hybrid Go tests, hybrid exercise, 45 trpc Go tests, trpc interop, 26 TS tests |
+| [78e9374c1c89](78e9374c1c8900a5fe03852d25245f3984643eee.md) | passed | `fix/69-72-84-93-94` | Srirams-MacBook-Pro | 2026-12-18 20:22 UTC | 39s | 485 root Go tests, root exercise, 17 hybrid Go tests, hybrid exercise, 45 trpc Go tests, trpc interop, 26 TS tests |
+| [d5bfeaaa938f](d5bfeaaa938f537c44bd1df92b0bf8a598c1dcb3.md) | passed | `master` | Srirams-MacBook-Pro | 2026-12-18 10:41 UTC | 50s | 485 root Go tests, root exercise, 17 hybrid Go tests, hybrid exercise, 45 trpc Go tests, trpc interop, 26 TS tests |
+| [c1fe8b58538c](c1fe8b58538cdb7040eed9bc435626e4f1cffbf0.md) | passed | `fix/vite-ghsa-p4f5` | Srirams-MacBook-Pro | 2026-12-18 10:39 UTC | 84s | 485 root Go tests, root exercise, 17 hybrid Go tests, hybrid exercise, 45 trpc Go tests, trpc interop, 26 TS tests |
+| [82b56878485a](82b56878485a7f810f8ebdb33970683cc201e460.md) | failed | `master` | Srirams-MacBook-Pro | 2026-12-18 10:24 UTC | 77s |  |
+| [368ff0f7414a](368ff0f7414a63621c929ee455cfc630e38fa119.md) | failed | `master` | Srirams-MacBook-Pro | 2026-12-18 10:23 UTC | 49s |  |
+| [cb60defe4c93](cb60defe4c93cbf912e0c1cd0bcaaa81dc8f4c3c.md) | failed | `master` | Srirams-MacBook-Pro | 2026-12-18 10:20 UTC | 225s |  |
+| [fb7f95b763b7](fb7f95b763b7837152c7d6c78a2c71ed5f3801b3.md) | passed | `trpc-90` | Srirams-MacBook-Pro | 2026-12-18 10:14 UTC | 73s | 485 root Go tests, root exercise, 17 hybrid Go tests, hybrid exercise, 45 trpc Go tests, trpc interop, 26 TS tests |
+| [9f14db3103c4](9f14db3103c4577381a9298c853f4cd473b8835a.md) | failed | `master` | Srirams-MacBook-Pro | 2026-12-18 10:10 UTC | 61s |  |
+| [c40967b1198e](c40967b1198e16196467c580a3544de282ba6cbc.md) | passed | `master` | Srirams-MacBook-Pro | 2026-12-18 10:05 UTC | 34s | 485 root Go tests, root exercise, 17 hybrid Go tests, hybrid exercise, 26 TS tests |
+| [00e3577aeb9f](00e3577aeb9f2da736b21eda7a956bea7998c232.md) | passed | `trpc-88` | Srirams-MacBook-Pro | 2026-12-18 09:57 UTC | 55s | 485 root Go tests, root exercise, 17 hybrid Go tests, hybrid exercise, 41 trpc Go tests, trpc interop, 26 TS tests |
+| [b34722bb90a9](b34722bb90a955d05e60ffb04ab64c054b33729c.md) | passed | `master` | Srirams-MBP | 2026-12-11 08:35 UTC | 38s | 485 root Go tests, root exercise, 17 hybrid Go tests, hybrid exercise, 26 TS tests |
+| [3a6379b57314](3a6379b57314143403e6767f4fa35b76116bcb20.md) | passed | `release-concurrency` | Srirams-MBP | 2026-12-11 08:05 UTC | 44s | 485 root Go tests, root exercise, 17 hybrid Go tests, hybrid exercise, 26 TS tests |
+| [25903ff8074b](25903ff8074bcc1af8f068978f8c2b0e9fd566a7.md) | passed | `master` | Srirams-MBP | 2026-12-11 03:29 UTC | 36s | 485 root Go tests, root exercise, 17 hybrid Go tests, hybrid exercise, 26 TS tests |
+| [d85ad5539480](d85ad5539480013725c3712a9654750d42db227f.md) | passed | `tag-next-dagbump-v0.8.4` | Srirams-MBP | 2026-12-11 03:23 UTC | 40s | 485 root Go tests, root exercise, 17 hybrid Go tests, hybrid exercise, 26 TS tests |
+| [34d7275c34c6](34d7275c34c6407c727084695f39da70c798c179.md) | passed | `master` | Srirams-MBP | 2026-12-11 02:07 UTC | 38s | 485 root Go tests, root exercise, 17 hybrid Go tests, hybrid exercise, 26 TS tests |
+| [6c046a9976af](6c046a9976afb0e9279d83e87e9e948a7bff7c94.md) | passed | `tag-next` | Srirams-MBP | 2026-12-11 00:59 UTC | 42s | 485 root Go tests, root exercise, 17 hybrid Go tests, hybrid exercise, 26 TS tests |
+| [fe090b8d50a3](fe090b8d50a3f371afe1f51fd104882d1334d79c.md) | passed | `master` | Srirams-MBP | 2026-12-10 22:58 UTC | 33s | 485 root Go tests, root exercise, 17 hybrid Go tests, hybrid exercise, 26 TS tests |
+| [3cb562b3fc8c](3cb562b3fc8c3e1f999b2b0300ee54c1013819eb.md) | passed | `ci-step-start` | Srirams-MBP | 2026-12-10 22:54 UTC | 41s | 485 root Go tests, root exercise, 17 hybrid Go tests, hybrid exercise, 26 TS tests |
+| [d3199ee308c7](d3199ee308c7969d125bfdc862e674677f1c2e32.md) | passed | `master` | Srirams-MBP | 2026-12-10 22:31 UTC | 33s | 485 root Go tests, root exercise, 17 hybrid Go tests, hybrid exercise, 26 TS tests |
+| [7c5d69a971d8](7c5d69a971d8a1680c64a6200b0a233ec6369286.md) | passed | `master` | Srirams-MBP | 2026-12-10 22:29 UTC | 35s | 485 root Go tests, root exercise, 17 hybrid Go tests, hybrid exercise, 26 TS tests |
+| [27a629cde7af](27a629cde7af9cd47a2b375624fa126541394df3.md) | passed | `toolchain-go1.27.5` | Srirams-MBP | 2026-12-10 22:29 UTC | 38s | 485 root Go tests, root exercise, 17 hybrid Go tests, hybrid exercise, 26 TS tests |
+| [ef533b341e7a](ef533b341e7a32850651361948143873c8f2eab2.md) | passed | `prom-test-under-load` | Srirams-MBP | 2026-12-10 22:25 UTC | 46s | 485 root Go tests, root exercise, 17 hybrid Go tests, hybrid exercise, 26 TS tests |
+| [402ac66bf64f](402ac66bf64faca2b28408e1328c1ab3339f9e62.md) | passed | `master` | Srirams-MBP | 2026-12-10 22:19 UTC | 36s | 485 root Go tests, root exercise, 17 hybrid Go tests, hybrid exercise, 26 TS tests |
+| [a2dce8b9edc5](a2dce8b9edc5a38e4030c4d7d9646648329efcbe.md) | passed | `ci/local-ci-v0.6.0` | Srirams-MBP | 2026-12-10 22:06 UTC | 40s | 485 root Go tests, root exercise, 17 hybrid Go tests, hybrid exercise, 26 TS tests |
+| [d7d7a9d44a38](d7d7a9d44a384e487fca618f645767e88a5cfdb2.md) | passed | `master` | Srirams-MBP | 2026-12-10 18:54 UTC | 35s | 485 root Go tests, root exercise, 17 hybrid Go tests, hybrid exercise, 26 TS tests |
+| [a5be33f5f376](a5be33f5f376bd22bf78fc649fd5aa24fb853dde.md) | passed | `ci/local-ci-v0.5.0` | Srirams-MBP | 2026-12-10 18:09 UTC | 38s | 485 root Go tests, root exercise, 17 hybrid Go tests, hybrid exercise, 26 TS tests |
+| [b744081cfb75](b744081cfb759d9f96db2e31779db40d9df6d0c1.md) | passed | `master` | Srirams-MacBook-Pro | 2026-12-10 06:10 UTC | 36s | 485 root Go tests, root exercise, 17 hybrid Go tests, hybrid exercise, 26 TS tests |
+| [2c2f427d6e43](2c2f427d6e43c2cfc3aa71f977275e28c0ccebad.md) | passed | `ci/artifacts` | Srirams-MacBook-Pro | 2026-12-10 02:16 UTC | 32s | 485 root Go tests, root exercise, 17 hybrid Go tests, hybrid exercise, 26 TS tests |
+| [af184ade490b](af184ade490b413d2eebe349d2c0ae4e7c582e68.md) | passed | `master` | Srirams-MBP | 2026-12-09 23:51 UTC | 41s | 485 root Go tests, root exercise, 17 hybrid Go tests, hybrid exercise, 26 TS tests |
