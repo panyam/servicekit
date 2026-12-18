@@ -62,7 +62,7 @@ trpc.Subscription(r, "events", func(ctx context.Context, in EventsIn, s *trpc.Si
 }, trpc.WithResume(store, func(in EventsIn) string { return in.SessionID }))
 
 mux.Handle("/trpc/", r.Handler("/trpc")) // HTTP links, and wsLink on the same URL
-gohttp.ListenAndServeGraceful(srv, gohttp.WithOnShutdown(r.NotifyReconnect))
+gohttp.ListenAndServeGraceful(srv, gohttp.WithOnShutdown(func() { r.Drain(5 * time.Second) }))
 ```
 
 The client points every link at `/trpc`. For wsLink it uses `ws://host/trpc`:
@@ -84,7 +84,8 @@ const client = createTRPCClient<AppRouter>({
 - **superjson.** `time.Time` goes out as a `Date`. A `Date` in the input decodes into a `time.Time` field. Any other superjson type in an input (`Map`, `Set`, `bigint`, ...) fails with `BAD_REQUEST` naming the type and its path.
 - **Context.** `trpc.Headers(ctx)` returns the HTTP request headers, or the upgrade request's headers on WebSocket. `trpc.ConnectionParams(ctx)` returns wsLink's `connectionParams`.
 - **Resume.** Publishers write each event with `trpc.StoreEvent` before they publish it. A client that reconnects with `lastEventId` gets the stored events after it, then the live ones, each exactly once. The subscription must call `Sink.Live` after it starts listening. Until then the Sink holds back what it sends.
-- **Shutdown.** `NotifyReconnect` sends tRPC's reconnect notification to every WebSocket client. wsLink then opens a new connection, possibly to another instance, and resubscribes with `lastEventId`.
+- **Shutdown.** `Drain(grace)` sends tRPC's reconnect notification to every WebSocket client. wsLink then opens a new connection, possibly to another instance, and resubscribes with `lastEventId`. Drain waits up to `grace` for clients to leave, then closes the rest with 1012 (service restart). `srv.Shutdown` never closes upgraded connections, so Drain has to. `NotifyReconnect` sends only the notification.
+- **Batch size.** `WithMaxBatchSize(n)` caps the calls in one HTTP batch or one WebSocket array frame. A batch over the cap runs nothing and gets `BAD_REQUEST`. There is no limit by default, as in `@trpc/server`.
 - **Heartbeats** use tRPC's text `PING`. `WithWSConfig` sets the period, the pong timeout and the upgrader. The default upgrader allows every origin, so set `CheckOrigin` in production.
 
 ## Testing

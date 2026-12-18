@@ -42,6 +42,7 @@ Both server and client use a two-layer architecture:
 - Procedures register with `trpc.Query`, `trpc.Mutation` and `trpc.Subscription`. `trpc.SuperJSON` maps `Date` to `time.Time`
 - `WithResume` replays from an `http.EventStore` after `lastEventId`. `Sink.Live` closes the gap between listening and replaying. `NotifyReconnect` plugs into `WithOnShutdown`
 - `TestInterop` runs `@trpc/client` 11.37.1 against two Go servers in the `trpc` CI group. `trpc/WIRE.md` records the wire
+- `WithMaxBatchSize` caps HTTP batches and WebSocket array frames. `Router.Drain` notifies, waits for clients to leave, then closes the rest with 1012 (Issue #90, PR #91)
 
 ## Recent Changes (2026-11-22)
 

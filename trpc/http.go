@@ -142,6 +142,9 @@ func (r *Router) parseCalls(req *http.Request, prefix string, batch bool, typ Pr
 	paths := []string{path}
 	if batch {
 		paths = strings.Split(path, ",")
+		if r.maxBatch > 0 && len(paths) > r.maxBatch {
+			return nil, errBatchTooBig()
+		}
 	}
 
 	var raw []byte
@@ -243,6 +246,10 @@ func (r *Router) writeRequestError(w http.ResponseWriter, ctx context.Context, e
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
 	w.Write(b)
+}
+
+func errBatchTooBig() *Error {
+	return NewError(BadRequest, "Batch call exceeds maximum size")
 }
 
 func acceptsJSONL(h http.Header) bool {

@@ -146,6 +146,7 @@ test('wsLink: connectionParams, calls, and a subscription that resumes on a new 
     assert.deepEqual(got, [1, 2, 3, 4, 5].map((n) => ({ id: `e${n}`, data: { n } })));
     assert.equal(await (await fetch(control + '/last-subscriber')).text(), 'B');
     assert.equal(started, 1, 'the move to B is invisible to the subscriber');
+    assert.equal(await (await fetch(control + '/old-conns')).text(), '0', 'server A drained its WebSocket connections');
     sub.unsubscribe();
   } finally {
     await wsClient.close();

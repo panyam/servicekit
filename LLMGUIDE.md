@@ -467,7 +467,7 @@ trpc.Subscription(r, "events", func(ctx context.Context, in EvIn, s *trpc.Sink[E
     for { select { case ev := <-ch: s.SendTracked(ev.ID, ev); case <-ctx.Done(): return nil } }
 }, trpc.WithResume(store, func(in EvIn) string { return in.SessionID }))
 mux.Handle("/trpc/", r.Handler("/trpc"))                        // HTTP links and wsLink
-gohttp.ListenAndServeGraceful(srv, gohttp.WithOnShutdown(r.NotifyReconnect))
+gohttp.ListenAndServeGraceful(srv, gohttp.WithOnShutdown(func() { r.Drain(5 * time.Second) }))
 ```
 
 Publishers call `trpc.StoreEvent(store, stream, id, ev)` before they publish. See `trpc/README.md` for the versions the interop test covers.

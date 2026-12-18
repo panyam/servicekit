@@ -133,10 +133,9 @@ const reconnectWait = time.Second
 // NotifyReconnect tells every open wsLink connection to reconnect, as
 // @trpc/server's broadcastReconnectNotification does. The client opens a
 // new connection and resubscribes, with lastEventId for tracked
-// subscriptions. Call it before a restart or deploy, for example from
-// gohttp.ListenAndServeGraceful:
-//
-//	gohttp.ListenAndServeGraceful(srv, gohttp.WithOnShutdown(r.NotifyReconnect))
+// subscriptions. It doesn't close anything, so a client that ignores the
+// message keeps its connection. For a shutdown, use Drain, which sends this
+// and then closes the connections that stay.
 //
 // It returns once every connection has taken the message or a second has
 // passed.
@@ -198,6 +197,10 @@ func (c *wsConn) HandleMessage(in wsIn) error {
 	var err error
 	if len(trimmed) > 0 && trimmed[0] == '[' {
 		err = json.Unmarshal(trimmed, &msgs)
+		if err == nil && c.r.maxBatch > 0 && len(msgs) > c.r.maxBatch {
+			c.rejectBatch(msgs)
+			return nil
+		}
 	} else {
 		var one wsRequest
 		err = json.Unmarshal(trimmed, &one)
@@ -211,6 +214,22 @@ func (c *wsConn) HandleMessage(in wsIn) error {
 		c.handleRequest(m)
 	}
 	return nil
+}
+
+// rejectBatch answers an array frame over the batch cap without running any
+// of it. Each request with a usable id gets the error, so no client call
+// waits forever, as in @trpc/server's ws adapter.
+func (c *wsConn) rejectBatch(msgs []wsRequest) {
+	answered := false
+	for _, m := range msgs {
+		if m.Method != "subscription.stop" && validID(m.ID) {
+			c.respondError(m.ID, m.JSONRPC, "", errBatchTooBig())
+			answered = true
+		}
+	}
+	if !answered {
+		c.respondError(nil, "", "", errBatchTooBig())
+	}
 }
 
 func (c *wsConn) setConnectionParams(raw []byte) {
