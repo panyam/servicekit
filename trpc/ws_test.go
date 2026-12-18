@@ -54,9 +54,9 @@ type wsClient struct {
 	conn *websocket.Conn
 }
 
-func dialWS(t *testing.T, srv *httptest.Server, query string, hdr http.Header) *wsClient {
+func dialWS(t *testing.T, base string, query string, hdr http.Header) *wsClient {
 	t.Helper()
-	u := "ws" + strings.TrimPrefix(srv.URL, "http") + "/trpc" + query
+	u := "ws" + strings.TrimPrefix(base, "http") + "/trpc" + query
 	conn, _, err := websocket.DefaultDialer.Dial(u, hdr)
 	if err != nil {
 		t.Fatal(err)
@@ -99,7 +99,7 @@ func wsServer(t *testing.T, r *Router) *httptest.Server {
 }
 
 func TestWSQueriesAndMutations(t *testing.T) {
-	c := dialWS(t, wsServer(t, wsRouter()), "", nil)
+	c := dialWS(t, wsServer(t, wsRouter()).URL, "", nil)
 	c.send(`PING`)
 	if got := c.next(); got != "PONG" {
 		t.Fatalf("PING got %q, want PONG", got)
@@ -131,7 +131,7 @@ func TestWSQueriesAndMutations(t *testing.T) {
 }
 
 func TestWSSubscription(t *testing.T) {
-	c := dialWS(t, wsServer(t, wsRouter()), "", nil)
+	c := dialWS(t, wsServer(t, wsRouter()).URL, "", nil)
 	c.send(`{"id":1,"method":"subscription","params":{"path":"count","input":{"to":2}}}`)
 	c.expect(`{"id":1,"result":{"type":"started"}}`)
 	c.expect(`{"id":1,"result":{"type":"data","data":{"n":1}}}`)
@@ -150,7 +150,7 @@ func TestWSSubscription(t *testing.T) {
 }
 
 func TestWSSubscriptionStopAndDuplicate(t *testing.T) {
-	c := dialWS(t, wsServer(t, wsRouter()), "", nil)
+	c := dialWS(t, wsServer(t, wsRouter()).URL, "", nil)
 	c.send(`{"id":1,"method":"subscription","params":{"path":"count","input":{"forever":true}}}`)
 	c.expect(`{"id":1,"result":{"type":"started"}}`)
 	c.next()
@@ -180,12 +180,12 @@ func TestWSSubscriptionStopAndDuplicate(t *testing.T) {
 
 func TestWSConnectionParamsAndHeaders(t *testing.T) {
 	srv := wsServer(t, wsRouter())
-	c := dialWS(t, srv, "?connectionParams=1", http.Header{"Authorization": {"Bearer abc"}})
+	c := dialWS(t, srv.URL, "?connectionParams=1", http.Header{"Authorization": {"Bearer abc"}})
 	c.send(`{"method":"connectionParams","data":{"token":"t1"}}`)
 	c.send(`{"id":1,"method":"query","params":{"path":"whoami"}}`)
 	c.expect(`{"id":1,"result":{"type":"data","data":{"auth":"Bearer abc","params":{"token":"t1"}}}}`)
 
-	bad := dialWS(t, srv, "?connectionParams=1", nil)
+	bad := dialWS(t, srv.URL, "?connectionParams=1", nil)
 	bad.send(`{"method":"connectionParams","data":{"n":1}}`)
 	bad.send(`{"id":1,"method":"query","params":{"path":"whoami"}}`)
 	if got := bad.next(); !strings.Contains(got, `"PARSE_ERROR"`) {
@@ -196,7 +196,7 @@ func TestWSConnectionParamsAndHeaders(t *testing.T) {
 func TestWSServerPings(t *testing.T) {
 	cfg := gohttp.DefaultWSConnConfig()
 	cfg.PingPeriod = 20 * time.Millisecond
-	c := dialWS(t, wsServer(t, wsRouter(WithWSConfig(cfg))), "", nil)
+	c := dialWS(t, wsServer(t, wsRouter(WithWSConfig(cfg))).URL, "", nil)
 	c.conn.SetReadDeadline(time.Now().Add(2 * time.Second))
 	_, b, err := c.conn.ReadMessage()
 	if err != nil || string(b) != "PING" {

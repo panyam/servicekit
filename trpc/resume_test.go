@@ -113,7 +113,7 @@ func TestResumeAfterReconnect(t *testing.T) {
 		h.publish("s", 5)
 	}))
 
-	c := dialWS(t, srv, "", nil)
+	c := dialWS(t, srv.URL, "", nil)
 	c.send(`{"id":1,"method":"subscription","params":{"path":"events","input":{"stream":"s"}}}`)
 	if got := c.next(); !strings.Contains(got, `"started"`) {
 		t.Fatalf("got %s", got)
@@ -128,7 +128,7 @@ func TestResumeAfterReconnect(t *testing.T) {
 
 	h.publish("s", 4) // missed while away
 
-	c2 := dialWS(t, srv, "", nil)
+	c2 := dialWS(t, srv.URL, "", nil)
 	c2.send(`{"id":1,"method":"subscription","params":{"path":"events","input":{"stream":"s"},"lastEventId":"e3"}}`)
 	got := readTicks(t, c2, 2)
 	h.publish("s", 6) // live

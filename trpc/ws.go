@@ -7,7 +7,9 @@ import (
 	"fmt"
 	"net/http"
 	"sync"
+	"time"
 
+	"github.com/gorilla/websocket"
 	gohttp "github.com/panyam/servicekit/http"
 )
 
@@ -101,10 +103,67 @@ func (c *wsConn) SendPing() error {
 	return nil
 }
 
+// OnStart registers the connection for NotifyReconnect.
+func (c *wsConn) OnStart(conn *websocket.Conn) error {
+	if err := c.BaseConn.OnStart(conn); err != nil {
+		return err
+	}
+	c.r.connsMu.Lock()
+	if c.r.conns == nil {
+		c.r.conns = map[*wsConn]struct{}{}
+	}
+	c.r.conns[c] = struct{}{}
+	c.r.connsMu.Unlock()
+	return nil
+}
+
 // OnClose cancels every running call and subscription.
 func (c *wsConn) OnClose() {
+	c.r.connsMu.Lock()
+	delete(c.r.conns, c)
+	c.r.connsMu.Unlock()
 	c.cancel()
 	c.BaseConn.OnClose()
+}
+
+// reconnectWait caps how long NotifyReconnect waits for each connection's
+// writer, so a client that stopped reading can't hold up a shutdown.
+const reconnectWait = time.Second
+
+// NotifyReconnect tells every open wsLink connection to reconnect, as
+// @trpc/server's broadcastReconnectNotification does. The client opens a
+// new connection and resubscribes, with lastEventId for tracked
+// subscriptions. Call it before a restart or deploy, for example from
+// gohttp.ListenAndServeGraceful:
+//
+//	gohttp.ListenAndServeGraceful(srv, gohttp.WithOnShutdown(r.NotifyReconnect))
+//
+// It returns once every connection has taken the message or a second has
+// passed.
+func (r *Router) NotifyReconnect() {
+	r.connsMu.Lock()
+	conns := make([]*wsConn, 0, len(r.conns))
+	for c := range r.conns {
+		conns = append(conns, c)
+	}
+	r.connsMu.Unlock()
+
+	msg := wsFrame(`{"id":null,"method":"reconnect"}`)
+	var wg sync.WaitGroup
+	for _, c := range conns {
+		wg.Go(func() {
+			done := make(chan struct{})
+			go func() {
+				c.Writer.Send(gohttp.OutgoingMessage[wsFrame]{Data: &msg})
+				close(done)
+			}()
+			select {
+			case <-done:
+			case <-time.After(reconnectWait):
+			}
+		})
+	}
+	wg.Wait()
 }
 
 // wsRequest is one message from the client (rpc/parseTRPCMessage.ts).

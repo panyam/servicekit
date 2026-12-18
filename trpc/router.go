@@ -33,6 +33,9 @@ type Router struct {
 	wsConfig *gohttp.WSConnConfig
 	wsOnce   sync.Once
 	wsServe  http.HandlerFunc
+
+	connsMu sync.Mutex
+	conns   map[*wsConn]struct{}
 }
 
 type procedure struct {
