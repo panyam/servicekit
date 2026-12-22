@@ -58,6 +58,7 @@ gotest() {
 
 versions() {
   scripts/local-ci check-workflows
+  scripts/local-ci check-binaries
   scripts/check-versions.sh
 }
 
