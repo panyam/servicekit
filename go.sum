@@ -24,10 +24,10 @@ github.com/kylelemons/godebug v1.1.0 h1:RPNrshWIDI6G2gRW9EHilWtl7Z6Sb1BR0xunSBf0
 github.com/kylelemons/godebug v1.1.0/go.mod h1:9/0rRGxNHcop5bhtWyNeEfOS8JIWk580+fNqagV/RAw=
 github.com/munnerz/goautoneg v0.0.0-20191010083416-a7dc8b61c822 h1:C3w9PqII01/Oq1c1nUAm88MOHcQC9l5mIlSMApZMrHA=
 github.com/munnerz/goautoneg v0.0.0-20191010083416-a7dc8b61c822/go.mod h1:+n7T8mK8HuQTcFwEeznm/DIxMOiR9yIdICNftLE1DvQ=
-github.com/panyam/gocurrent v0.1.7 h1:3VTodw3DlkbIZC5jsNWk123PT530W7HYeL3Gapf2ZUE=
-github.com/panyam/gocurrent v0.1.7/go.mod h1:Va/4UmIZcJglMVBlvMubxWSBOBO+088TIOXd3o4O31M=
-github.com/panyam/goutils v0.1.20 h1:onsFQ322NBtAjhu/sVhjBHp1AXkiExHwJ1OaWdznjZc=
-github.com/panyam/goutils v0.1.20/go.mod h1:821xul2vaEeyUAaCqJQB4VO5Z/1xO5S6n3/gjbypoS0=
+github.com/panyam/gocurrent v0.1.8 h1:EDdkHD6yYnHTIXW2r/e2KASuL02N8Iq0i5gOcpWwI00=
+github.com/panyam/gocurrent v0.1.8/go.mod h1:Va/4UmIZcJglMVBlvMubxWSBOBO+088TIOXd3o4O31M=
+github.com/panyam/goutils v0.1.21 h1:UeNIqjh4mkpZxUYc5g8YLcQpdrud/Xbe8SWmZuMhhgE=
+github.com/panyam/goutils v0.1.21/go.mod h1:821xul2vaEeyUAaCqJQB4VO5Z/1xO5S6n3/gjbypoS0=
 github.com/pmezard/go-difflib v1.0.0 h1:4DBwDE0NGyQoBHbLQYPwSUPoCMWR5BEzIk/f1lZbAQM=
 github.com/pmezard/go-difflib v1.0.0/go.mod h1:iKH77koFhYxTK1pcRnkKkqfTogsbg7gZNVY4sRDYZ/4=
 github.com/prometheus/client_golang v1.24.1 h1:JnJkREXzWxUdCuPFpIWZiPispT9xVV59uiuyR2bPlnU=
