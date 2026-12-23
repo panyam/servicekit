@@ -266,6 +266,21 @@ servicekit/middleware/
 └── doc.go             # Package godoc
 ```
 
+## What servicekit leaves out
+
+servicekit moves messages over a connection. Storing an ordered stream of events is a streaming system's job, and Redis Streams, NATS JetStream and Kafka already do it. An app or a separate library connects one to a servicekit handler.
+
+| servicekit does | A streaming system or the app does |
+|---|---|
+| Sends an id with each event | Assigns ids and order |
+| Gives the handler the client's last id on reconnect | Stores events, with retention and TTL |
+| Joins a replay to a live source (`trpc.WithResume`) | Fans out to subscribers and catches up slow ones |
+| | Delivers events across replicas |
+
+Only SSE and tRPC subscriptions have a last-event id in their protocol. WebSocket, gRPC and grpcws have none, so an app that resumes over those puts the id in its own request message.
+
+`http.EventStore` is the interface between the two sides, and apps bring their own implementation ([README.md](README.md#resuming-after-a-reconnect) lists what it must do). mcpkit's SSE resume and `trpc.WithResume` both take one. `MemoryEventStore` is here for tests and single-process servers. Other stores and hubs don't go in this repo. [trpc/README.md](trpc/README.md#resuming-from-a-streaming-system) shows a handler that resumes straight from a stream.
+
 ## Message Flow
 
 ### Standard WebSocket

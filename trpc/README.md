@@ -88,6 +88,41 @@ const client = createTRPCClient<AppRouter>({
 - **Batch size.** `WithMaxBatchSize(n)` caps the calls in one HTTP batch or one WebSocket array frame. A batch over the cap runs nothing and gets `BAD_REQUEST`. There is no limit by default, as in `@trpc/server`.
 - **Heartbeats** use tRPC's text `PING`. `WithWSConfig` sets the period, the pong timeout and the upgrader. The default upgrader allows every origin, so set `CheckOrigin` in production.
 
+## Resuming from a streaming system
+
+`WithResume` suits one process with an in-memory store. Suppose instead your events are already in Redis Streams, NATS JetStream or Kafka. Then one ordered read covers both the events a client missed and the live ones, so the handler needs no `WithResume`, no `Live` and no hub:
+
+```go
+trpc.Subscription(r, "events", func(ctx context.Context, in EventsIn, s *trpc.Sink[Event]) error {
+	after := s.LastEventID() // "" on a first subscribe
+	for {
+		// events is your client. ReadAfter blocks until there is an entry after the id.
+		entries, err := events.ReadAfter(ctx, in.SessionID, after)
+		if ctx.Err() != nil {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		for _, e := range entries {
+			if err := s.SendTracked(e.ID, e.Event); err != nil {
+				return err
+			}
+			after = e.ID
+		}
+	}
+})
+```
+
+A client can reconnect to any server that reads the same stream. `TestResumeFromEventLogOnAnotherServer` runs this handler on two servers with one log.
+
+- **Use the stream's own ids** as the event ids. If each server generates `<unixMillis>-<seq>`, two servers can produce the same id.
+- **Validate `LastEventID`.** The client sends it, so it can be malformed, or older than anything the stream still has.
+- **Choose where a first subscribe starts.** Here an empty id reads from the oldest entry. For new events only, look up the newest id once, before the loop.
+- **Never skip one event for a slow client.** Its `lastEventId` moves past the skipped event, so a reconnect won't bring it back. The loop above avoids this, because it reads more only after the client's writer takes the last event.
+
+servicekit doesn't include a streaming system. [ARCHITECTURE.md](../ARCHITECTURE.md#what-servicekit-leaves-out) says where the line is.
+
 ## Testing
 
 `go test ./...` runs the unit tests. `TestInterop` skips until you run `pnpm install` in `interop/`, and `make ci-trpc` at the repo root runs it the way CI does.
