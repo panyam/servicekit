@@ -778,6 +778,25 @@ hub.BroadcastEvent("alert", msg)  // all, with event type
 hub.CloseAll()
 ```
 
+### Resuming After a Reconnect
+
+A browser's `EventSource` sends the last id it saw as `Last-Event-ID` when it reconnects. servicekit doesn't replay anything on its own. Your handler reads the header, calls `Replay` on an `EventStore`, and sends each event with `SendEventWithID`. For tRPC subscriptions, `trpc.WithResume` does this from the same interface.
+
+`EventStore` is a small interface. **Bring your own implementation**, over the database or stream you already run:
+
+| Method | What it must do |
+|---|---|
+| `Store(streamID, event)` | Append the event to its stream. Keep the id you're given |
+| `Replay(streamID, lastEventID)` | Yield the events after that id, in the order they were stored. Yield every stored event if the id isn't there, because it may have been evicted |
+| `Trim(streamID)` | Delete the stream |
+
+- All three must be safe for concurrent use.
+- `Replay` feeds a client that may be slow, so it can't block `Store` while it yields. It must release its rows or cursor if the caller stops early.
+- Cap each stream or give it a TTL. The store covers a dropped connection. It isn't your event history.
+- Store an event before you send it live. A resumed client starts listening first, then replays, then skips any id it already sent.
+
+`MemoryEventStore` is the one implementation here. It suits tests and a single process, and it loses its events on a restart. If your events are already in a streaming system, you may not need an `EventStore` at all: see [Resuming from a streaming system](trpc/README.md#resuming-from-a-streaming-system).
+
 ### Important Notes
 
 - **Set `WriteTimeout = 0`** on `http.Server` for SSE endpoints (long-lived connections)
