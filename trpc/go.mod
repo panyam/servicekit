@@ -6,7 +6,7 @@ toolchain go1.27.5
 
 require (
 	github.com/gorilla/websocket v1.5.4-0.20240701034025-d67f41855da4
-	github.com/panyam/servicekit v0.2.17
+	github.com/panyam/servicekit v0.2.18
 )
 
 require (
