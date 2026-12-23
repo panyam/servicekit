@@ -82,9 +82,9 @@ func ReplayAll(store EventStore, streamID string, lastEventID string) ([]StoredE
 // slices. When a stream exceeds maxPerStream events, the oldest events are
 // dropped (FIFO eviction).
 //
-// This implementation is suitable for single-process deployments. For
-// multi-process or persistent resumption, use a Redis or database-backed
-// EventStore.
+// It suits tests and single-process servers, and loses its events on a
+// restart. For multi-process or persistent resumption, implement EventStore
+// over your own database or stream.
 //
 // Thread-safe: all methods are protected by a sync.RWMutex.
 type MemoryEventStore struct {

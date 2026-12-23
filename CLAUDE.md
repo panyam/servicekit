@@ -24,10 +24,11 @@ CI lives in `scripts/ci.sh`. Each job in `.github/workflows/ci.yml` sets up tool
 - **Parent OnStart/OnClose** — always call parent when overriding lifecycle hooks (`c.BaseConn.OnStart(conn)`, `c.BaseSSEConn.OnClose()`).
 - **SSE requires WriteTimeout=0** — SSE endpoints are long-lived; `http.Server.WriteTimeout` must be 0 or they'll be killed.
 - **Log through slog, never `log`** — use the connection's `Log()` or the config's `Logger` (nil means `slog.Default()`). Client-caused events log at debug, server-side failures at warn. See `http/DESIGN.md` (#93).
+- **No event stores or hubs here** — servicekit sends event ids and passes on the client's last id. Apps bring their own `http.EventStore`. See ARCHITECTURE.md, "What servicekit leaves out" (#98).
 - **Nil-safe middleware** — all middleware components are no-ops when nil.
 - **Transport/codec separation** — pings/errors are always JSON at transport layer, regardless of data codec.
 - **No real gRPC server for tests** — grpcws integration tests use channel-driven test doubles satisfying the stream interfaces. No protobuf codegen needed.
-- **One version for Go and TS** — the Go module and `@panyam/servicekit-client` share one version. A release sets it in `clients/typescript/package.json`, and `scripts/check-versions.sh` fails the publish when the tag says otherwise. Pushing tag `vX.Y.Z` publishes the client at X.Y.Z through `publish-npm.yml`, which calls `panyam/ci-actions`' `npm-publish.yml` (npm trusted publishing, no token).
+- **One version for Go and TS** — the Go module and `@panyam/servicekit-client` share one version. A release sets it in `clients/typescript/package.json`, and `scripts/check-versions.sh` fails the publish when the tag says otherwise. Publishing the GitHub release `vX.Y.Z` publishes the client at X.Y.Z through `publish-npm.yml` (pushing the tag alone does not). The workflow calls `panyam/ci-actions`' `npm-publish.yml` (npm trusted publishing, no token).
 - **The TS client uses pnpm.** Run `pnpm install --frozen-lockfile`, `pnpm run build` and `pnpm test` in `clients/typescript`. pnpm 12 runs esbuild's install script only because `pnpm-workspace.yaml` there allows it.
 
 ## Modules

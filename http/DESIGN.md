@@ -268,7 +268,7 @@ WS lifecycle ordering (WSHandleConn): defer OnClose registered first, then OnSta
 
 SSE flush-race gotcha (v0.0.10): BaseSSEConn.OnStart flushes headers *before* constructing the Writer goroutine; SSEServe relies on this and never flushes from the handler goroutine afterward. ready/done channels use sync.Once so Ready()/Close() are safe to call before OnStart completes (e.g. when a handler grabs the conn reference in Validate). SSE endpoints additionally require http.Server.WriteTimeout=0 and emit X-Accel-Buffering:no to survive proxies.
 
-SSE resumption: the read side (SSEEventReader) implements the full WHATWG parse algorithm; the write side persists via EventStore (Last-Event-ID replay). MemoryEventStore is single-process with FIFO eviction and a conservative replay fallback (anchor-not-found ⇒ replay everything). For multi-process resumption a Redis/DB-backed EventStore is expected.
+SSE resumption: the read side (SSEEventReader) implements the full WHATWG parse algorithm; the write side persists via EventStore (Last-Event-ID replay). MemoryEventStore is single-process with FIFO eviction and a conservative replay fallback (anchor-not-found ⇒ replay everything). Apps bring their own EventStore for multi-process resumption; servicekit ships no other (ARCHITECTURE.md, "What servicekit leaves out"). Nothing in this package calls EventStore: the handler reads Last-Event-ID and replays.
 
 Three distinct SSE "event" shapes coexist deliberately: SSEOutgoingMessage (BaseSSEConn write side), SSEReadEvent (SSEEventReader read side), and SSEEvent (StreamableServe handler value). They are not interchangeable — pick by which subsystem you're in.
 

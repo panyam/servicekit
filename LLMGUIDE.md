@@ -13,6 +13,7 @@ ServiceKit provides production-grade WebSocket and SSE infrastructure for Go app
 | Real-time WebSocket server | `http.BaseConn` + `http.WSServe` |
 | Server-sent events (SSE) | `http.BaseSSEConn` + `http.SSEServe` |
 | SSE session management (broadcast/targeted) | `http.SSEHub` |
+| Resume SSE or tRPC after a reconnect | Your own `http.EventStore`, or read a streaming system directly (Template 7b) |
 | gRPC streaming from browsers | `grpcws` package |
 | TypeScript WebSocket client | `@panyam/servicekit-client` |
 | HTTP middleware (rate limit, CORS, etc.) | `middleware` package |
@@ -353,6 +354,55 @@ hub.BroadcastEvent("notification", map[string]any{"alert": true})        // broa
 hub.CloseAll()
 ```
 
+### Template 7b: Resume SSE After a Reconnect
+
+servicekit doesn't replay missed events on its own. The handler reads `Last-Event-ID` and replays from an `http.EventStore`. Implement that interface (`Store`, `Replay`, `Trim`) over the database or stream you already run. `gohttp.NewMemoryEventStore(1000)` is for tests and single-process servers. servicekit has no Redis or SQL store, and doesn't take one: see "What servicekit leaves out" in `ARCHITECTURE.md`.
+
+```go
+type FeedConn struct {
+    gohttp.BaseSSEConn[any]
+    store  gohttp.EventStore
+    stream string
+    live   <-chan gohttp.StoredEvent // subscribed in Validate, before the replay
+}
+
+func (c *FeedConn) OnStart(w http.ResponseWriter, r *http.Request) error {
+    if err := c.BaseSSEConn.OnStart(w, r); err != nil {
+        return err
+    }
+    sent := map[string]bool{}
+    send := func(ev gohttp.StoredEvent) {
+        if !sent[ev.ID] {
+            c.SendEventWithID(ev.Event, ev.ID, json.RawMessage(ev.Data))
+        }
+    }
+    if last := r.Header.Get("Last-Event-ID"); last != "" { // an unknown id replays everything
+        for ev, err := range c.store.Replay(c.stream, last) {
+            if err != nil {
+                return err
+            }
+            send(ev)
+            sent[ev.ID] = true
+        }
+    }
+    go func() {
+        for {
+            select {
+            case ev := <-c.live:
+                send(ev) // skips what the replay already sent
+            case <-c.Done():
+                return
+            }
+        }
+    }()
+    return nil
+}
+```
+
+Publishers call `store.Store(stream, ev)` before they send the event live. Never skip one event for a slow client, because its last id moves past the gap. End that client's connection instead. It then resumes from the store.
+
+For tRPC, use `trpc.WithResume` (Template 10b). If the events are already in Redis Streams, JetStream or Kafka, read from there and skip the store: see "Resuming from a streaming system" in `trpc/README.md`.
+
 ### Template 8: Graceful Shutdown
 
 ```go
@@ -470,7 +520,7 @@ mux.Handle("/trpc/", r.Handler("/trpc"))                        // HTTP links an
 gohttp.ListenAndServeGraceful(srv, gohttp.WithOnShutdown(func() { r.Drain(5 * time.Second) }))
 ```
 
-Publishers call `trpc.StoreEvent(store, stream, id, ev)` before they publish. See `trpc/README.md` for the versions the interop test covers.
+Publishers call `trpc.StoreEvent(store, stream, id, ev)` before they publish. `store` is your own `http.EventStore`, or `gohttp.NewMemoryEventStore` in a single process. See `trpc/README.md` for the versions the interop test covers.
 
 ### Template 11: Prometheus Metrics for Connections and Requests
 
@@ -581,6 +631,7 @@ func (c *MyConn) HandleMessage(msg any) error {
 | BaseConn implementation | `http/baseconn.go` |
 | SSE connection | `http/sseconn.go` |
 | SSE session hub | `http/ssehub.go` |
+| Resume contract (`EventStore`) | `http/event_store.go`, `README.md` "Resuming After a Reconnect" |
 | Graceful shutdown | `http/graceful.go` |
 | Streamable HTTP | `http/streamable.go` |
 | Connection metrics hooks | `http/observer.go`, `prom/` |
