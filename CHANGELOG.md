@@ -5,6 +5,27 @@ All notable changes to this project are documented here. The format follows
 [Semantic Versioning](https://semver.org/). Releases up to v0.1.5 were tag-only
 and are not back-filled here.
 
+## [v0.2.19] - 2026-12-23
+
+This release is mostly documentation. It explains how to resume a client after a reconnect, and says which parts of that job servicekit leaves to you. No Go or TypeScript behavior changes.
+
+### Documentation
+
+- `README.md` has a new section, "Resuming After a Reconnect". Apps bring their own `http.EventStore`, and the section lists what `Store`, `Replay` and `Trim` must do (PR 100).
+- `trpc/README.md` shows a subscription that resumes straight from a streaming system such as Redis Streams, JetStream or Kafka. It needs no `EventStore` or `WithResume`. A new test runs that handler on two servers that share one log.
+- `ARCHITECTURE.md` has a new section, "What servicekit leaves out". Event storage, ordering and fan-out belong to a streaming system or the app (issues 98 and 99).
+- `LLMGUIDE.md` has a template for resuming SSE from your own store.
+
+### Also in this release
+
+- v0.2.17 and v0.2.18 were tagged without a GitHub release, so npm never got them. Their changes are listed here.
+- CI publishes npm prereleases of the TypeScript client under their own dist-tag (PR 96).
+- CI checks for committed build artifacts (PR 97).
+
+### Dependencies
+
+- gocurrent v0.1.7 -> v0.1.8 and goutils v0.1.20 -> v0.1.21 in all three modules. Neither changes any Go code.
+
 ## [v0.2.16] - 2026-12-18
 
 This release ships PR 95. Connection logs move to `log/slog`, so a server with no logger no longer prints a line for every connection. Connect and gRPC-Web clients of a hybrid server get the right status code. It also fixes a `JSONGet` call that could exit the process, and moves x/net past GO-2026-7051.
