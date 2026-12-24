@@ -38,7 +38,7 @@ Both server and client use a two-layer architecture:
 ## Recent Changes (2026-12-23)
 
 ### Event storage is out of scope (PR #100)
-- servicekit sends event ids and passes on the client's last id. A streaming system or the app stores, orders and fans out the events. ARCHITECTURE.md, "What servicekit leaves out", draws the line. #98 and #99 were closed on it
+- servicekit sends event ids and passes on the client's last id. A streaming system or the app stores, orders and fans out the events. ARCHITECTURE.md, "What servicekit leaves out", draws the line. #21, #98 and #99 were closed on it
 - Apps bring their own `http.EventStore`. README.md, "Resuming After a Reconnect", lists what each method must do
 - `trpc/README.md` shows a subscription that resumes straight from a streaming system, with no `EventStore`. `TestResumeFromEventLogOnAnotherServer` runs it on two servers
 
