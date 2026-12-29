@@ -193,3 +193,37 @@ func stripPort(host string) string {
 	h = strings.TrimSuffix(h, "]")
 	return h
 }
+
+// RequireOrigin returns middleware that refuses every request failing
+// checker.CheckRequest, so a page on another site can't drive a server the
+// visitor can reach, directly or by DNS rebinding. OriginChecker.Middleware
+// checks WebSocket upgrades only.
+//
+// reject writes the refusal, for example to name the flag that adds an
+// origin. Nil writes a 403 with a JSON body. A nil checker allows everything.
+//
+// Put CORS outside it. A preflight is then answered with or without CORS
+// headers, and never reaches this check. This is not authentication: a script
+// can send any Origin and Host it likes.
+func RequireOrigin(checker *OriginChecker, reject http.Handler) func(http.Handler) http.Handler {
+	if reject == nil {
+		reject = http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusForbidden)
+			_, _ = w.Write([]byte(`{"error":"origin not allowed"}`))
+		})
+	}
+	return func(next http.Handler) http.Handler {
+		if checker == nil {
+			return next
+		}
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if !checker.CheckRequest(r) {
+				slog.Warn("Rejected request origin", "component", "origin", "origin", r.Header.Get("Origin"), "host", r.Host, "ip", ClientIP(r), "path", r.URL.Path)
+				reject.ServeHTTP(w, r)
+				return
+			}
+			next.ServeHTTP(w, r)
+		})
+	}
+}

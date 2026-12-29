@@ -7,6 +7,7 @@
 //   - RateLimiter: Global and per-key rate limiting with configurable key functions
 //   - ConnLimiter: Concurrent connection limiting for WebSocket endpoints
 //   - OriginChecker: Origin allowlist for WebSocket upgrade requests
+//   - RequireOrigin: Refuses requests from other sites on any method, with a 403
 //   - CORS: Origin-aware CORS header middleware
 //   - Recovery: Panic recovery with structured logging
 //   - RequestLogger: Structured HTTP request logging (includes request ID when available)

@@ -80,6 +80,10 @@ entities:
     kind: func
     role: HTTP middleware that rejects disallowed origins on WebSocket upgrades only.
     why: Non-upgrade requests pass through untouched so the same checker can guard a mux that mixes WS and plain HTTP.
+  - name: RequireOrigin
+    kind: func
+    role: Middleware that refuses any request failing OriginChecker.CheckRequest, with a 403 or the caller's handler.
+    why: OriginChecker.Middleware covers WebSocket upgrades only, so a plain HTTP API had no DNS-rebinding protection. A separate func, since muxes with public pages rely on Middleware passing them (#101).
   - name: CORS
     kind: func
     role: Middleware that reflects allowed origins into CORS headers and answers OPTIONS preflight with 204.

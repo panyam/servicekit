@@ -1021,6 +1021,7 @@ Production-grade HTTP/WebSocket middleware with zero app-specific imports. All c
 | **ConnLimiter** | Concurrent connection limiting (503 when full) |
 | **BodyLimiter** | Request body size limiting via `http.MaxBytesReader` (413 on exceed) |
 | **OriginChecker** | WebSocket origin allowlist |
+| **RequireOrigin** | 403 for requests from other sites, and DNS rebinding |
 | **CORS** | Origin-aware CORS headers |
 | **RequestID** | `X-Request-Id` generation/propagation + context injection |
 | **RequestLogger** | Structured HTTP request logging (includes request ID when available) |
