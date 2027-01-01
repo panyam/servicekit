@@ -11,6 +11,7 @@ ServiceKit provides production-grade WebSocket and SSE infrastructure for Go app
 | Need | Use |
 |------|-----|
 | Real-time WebSocket server | `http.BaseConn` + `http.WSServe` |
+| Go WebSocket client | `http.DialWS` |
 | Server-sent events (SSE) | `http.BaseSSEConn` + `http.SSEServe` |
 | SSE session management (broadcast/targeted) | `http.SSEHub` |
 | Resume SSE or tRPC after a reconnect | Your own `http.EventStore`, or read a streaming system directly (Template 7b) |

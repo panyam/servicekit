@@ -54,6 +54,10 @@ entities:
     kind: func
     role: Runs the connection event loop — ping ticker, pong/timeout checker, reader dispatch, OnClose.
     why: Wraps reads in a conc.Reader and maps gorilla unexpected-close errors to net.ErrClosed; resets read deadline on every received frame, not just pongs. Also selects on reader.ClosedChan, because conc.Reader reports net.ErrClosed only there (a clean client close and a server-side conn.Close both land there). Any close ends the loop even if OnError would swallow it.
+  - name: DialWS / WSClient / DialConfig / DialError
+    kind: func / struct
+    role: The client end of a WebSocket, with the same Codec. Send, Receive and Close.
+    why: Send takes a mutex and not a conc.Writer, so the caller gets the write error. The context covers the connection's life, because gorilla can only cancel a read by closing the socket. Each Receive restarts the read deadline, so a slow caller doesn't time out. Liveness uses ping frames, since a third-party server may refuse the JSON ping that BaseConn sends. No reconnect.
   - name: BaseConn
     kind: struct
     role: Embeddable generic WS connection [I,O] wiring Codec + serialized Writer + ping/error/data dispatch.
