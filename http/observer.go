@@ -5,8 +5,6 @@ import (
 	"net"
 	"sync"
 	"time"
-
-	"github.com/gorilla/websocket"
 )
 
 // ConnInfo identifies the kind of connection an Observer is told about. It
@@ -173,10 +171,10 @@ func settleClose(conn any, r CloseReason) {
 }
 
 // writeFailReason classifies a failed write. ErrCloseSent means the close
-// handshake is already under way (gorilla answers a client's close frame
+// handshake is already under way (the socket answers a client's close frame
 // from inside ReadMessage), so it says nothing about why.
 func writeFailReason(err error) CloseReason {
-	if errors.Is(err, websocket.ErrCloseSent) {
+	if errors.Is(err, ErrCloseSent) {
 		return ""
 	}
 	var ne net.Error

@@ -4,11 +4,11 @@ Package http provides utilities for HTTP request handling and production-grade W
 This package contains two main areas of functionality:
 
  1. HTTP utilities for simplified request/response handling
- 2. WebSocket abstractions built on Gorilla WebSocket for real-time applications
+ 2. WebSocket abstractions for real-time applications
 
 # WebSocket Framework
 
-The WebSocket framework provides a production-ready abstraction over Gorilla WebSocket
+The WebSocket framework provides a production-ready WebSocket layer
 with automatic connection management, heartbeat detection, and lifecycle hooks.
 
 ## Key Features
@@ -55,8 +55,8 @@ Represents a WebSocket connection that can handle typed messages:
 
 	type WSConn[I any] interface {
 		BiDirStreamConn[I]
-		ReadMessage(w *websocket.Conn) (I, error)
-		OnStart(conn *websocket.Conn) error
+		ReadMessage(conn Socket) (I, error)
+		OnStart(conn Socket) error
 	}
 
 ### WSHandler[I any, S WSConn[I]]
@@ -96,7 +96,7 @@ Provides lifecycle and message handling methods:
 		roomName string
 	}
 
-	func (c *ChatConn) OnStart(conn *websocket.Conn) error {
+	func (c *ChatConn) OnStart(conn gohttp.Socket) error {
 		if err := c.JSONConn.OnStart(conn); err != nil {
 			return err
 		}
@@ -209,7 +209,7 @@ Provides lifecycle and message handling methods:
 			PingPeriod: time.Second * 30,  // Send ping every 30 seconds
 			PongPeriod: time.Second * 300, // Timeout after 5 minutes
 		},
-		Upgrader: websocket.Upgrader{
+		Upgrader: gohttp.Upgrader{
 			ReadBufferSize:  4096,
 			WriteBufferSize: 4096,
 			CheckOrigin: func(r *http.Request) bool {

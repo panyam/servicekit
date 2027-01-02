@@ -24,8 +24,8 @@ entities:
     why: Kept out of this package so JSON-only users don't link protobuf (issue 17); scripts/check-deps.sh fails CI if http/ or middleware/ import grpc, protobuf, connect or gorm again. Both need a NewInput factory (or reflection fallback) because proto messages can't be zero-allocated generically.
   - name: MessageType
     kind: type
-    role: Int alias over gorilla TextMessage/BinaryMessage frame types.
-    why: Lets codecs decide text-vs-binary framing while keeping the gorilla constant values.
+    role: Int type for text and binary messages.
+    why: Lets codecs decide text-vs-binary framing with the RFC 6455 opcode values.
   - name: BiDirStreamConn
     kind: interface
     role: Lifecycle+message contract for any bidirectional stream (SendPing/HandleMessage/OnError/OnClose/OnTimeout/Name/ConnID).
@@ -36,7 +36,7 @@ entities:
     why: PongPeriod doubles as the read deadline; default 30s/300s tuned for production, not dev.
   - name: WSConn
     kind: interface
-    role: WebSocket connection — BiDirStreamConn plus ReadMessage + OnStart(*websocket.Conn).
+    role: WebSocket connection — BiDirStreamConn plus ReadMessage + OnStart(Socket).
     why: Separates the read loop (ReadMessage) from dispatch so WSHandleConn can drive any implementation generically.
   - name: WSHandler
     kind: interface
@@ -44,8 +44,12 @@ entities:
     why: Validate owns writing its own rejection response; returning false means the handler already responded.
   - name: WSConnConfig
     kind: struct
-    role: BiDirStreamConfig + gorilla Upgrader for WS endpoints.
+    role: BiDirStreamConfig + Upgrader for WS endpoints.
     why: Default CheckOrigin allows ALL origins — explicitly a dev default that must be overridden in production.
+  - name: Socket / Upgrader / CloseError
+    kind: interface / struct
+    role: One WebSocket connection, the handshake that makes it, and how the peer ended it.
+    why: Keeps gorilla/websocket out of every exported signature and error, so the library can change without breaking callers. socket.go is the only file that wraps it, and it turns gorilla's errors into this package's.
   - name: WSServe
     kind: func
     role: Builds an http.HandlerFunc: Validate → Upgrade → WSHandleConn.
@@ -53,7 +57,7 @@ entities:
   - name: WSHandleConn
     kind: func
     role: Runs the connection event loop — ping ticker, pong/timeout checker, reader dispatch, OnClose.
-    why: Wraps reads in a conc.Reader and maps gorilla unexpected-close errors to net.ErrClosed; resets read deadline on every received frame, not just pongs. Also selects on reader.ClosedChan, because conc.Reader reports net.ErrClosed only there (a clean client close and a server-side conn.Close both land there). Any close ends the loop even if OnError would swallow it.
+    why: Wraps reads in a conc.Reader and maps a CloseError with a code other than 1001, 1005 or 1006 to net.ErrClosed; resets read deadline on every received frame, not just pongs. Also selects on reader.ClosedChan, because conc.Reader reports net.ErrClosed only there (a clean client close and a server-side conn.Close both land there). Any close ends the loop even if OnError would swallow it.
   - name: DialWS / WSClient / DialConfig / DialError
     kind: func / struct
     role: The client end of a WebSocket, with the same Codec. Send, Receive and Close.
@@ -268,7 +272,7 @@ Purpose: this package is the HTTP-layer toolkit for ServiceKit — it provides t
 
 Core invariant — single serialized Writer. Both BaseConn and BaseSSEConn route every outgoing byte (data, ping/keepalive, error) through one conc.Writer goroutine via a tagged union (OutgoingMessage / SSEOutgoingMessage). This is the package's central concurrency discipline: it satisfies gorilla's "no concurrent writes" rule and the equivalent constraint on http.ResponseWriter. The CLAUDE.md convention "all writes through Writer" is enforced here. Pings and errors are always emitted as JSON text at the transport layer regardless of the data Codec, so they stay debuggable and codec-independent.
 
-WS lifecycle ordering (WSHandleConn): defer OnClose registered first, then OnStart; the loop selects over a ping ticker (SendPing), a pong/timeout checker (compares wall-clock delta against PongPeriod, calls OnTimeout), and the conc.Reader output channel. The read deadline is reset on every received frame — any inbound traffic counts as liveness, not just pongs. gorilla unexpected-close errors are normalized to net.ErrClosed before reaching application code.
+WS lifecycle ordering (WSHandleConn): defer OnClose registered first, then OnStart; the loop selects over a ping ticker (SendPing), a pong/timeout checker (compares wall-clock delta against PongPeriod, calls OnTimeout), and the conc.Reader output channel. The read deadline is reset on every received frame — any inbound traffic counts as liveness, not just pongs. those close errors are normalized to net.ErrClosed before reaching application code.
 
 SSE flush-race gotcha (v0.0.10): BaseSSEConn.OnStart flushes headers *before* constructing the Writer goroutine; SSEServe relies on this and never flushes from the handler goroutine afterward. ready/done channels use sync.Once so Ready()/Close() are safe to call before OnStart completes (e.g. when a handler grabs the conn reference in Validate). SSE endpoints additionally require http.Server.WriteTimeout=0 and emit X-Accel-Buffering:no to survive proxies.
 

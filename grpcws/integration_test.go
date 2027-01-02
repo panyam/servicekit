@@ -352,7 +352,7 @@ func TestServerStream_Ping(t *testing.T) {
 			PingPeriod: 50 * time.Millisecond,
 			PongPeriod: 5 * time.Second,
 		},
-		Upgrader: websocket.Upgrader{
+		Upgrader: gohttp.Upgrader{
 			CheckOrigin: func(r *http.Request) bool { return true },
 		},
 	}

@@ -8,7 +8,6 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/gorilla/websocket"
 	conc "github.com/panyam/gocurrent"
 	gut "github.com/panyam/goutils/utils"
 )
@@ -107,7 +106,7 @@ type BaseConn[I any, O any] struct {
 
 	// wsConn is the underlying WebSocket connection.
 	// Set during OnStart.
-	wsConn *websocket.Conn
+	wsConn Socket
 
 	// closeTimer is the hard close armed by CloseAfterSend.
 	closeTimer atomic.Pointer[time.Timer]
@@ -144,13 +143,13 @@ func (b *BaseConn[I, O]) DebugInfo() any {
 
 // ReadMessage reads and decodes the next message from the WebSocket connection.
 // Uses the configured Codec to decode the raw bytes.
-func (b *BaseConn[I, O]) ReadMessage(conn *websocket.Conn) (I, error) {
+func (b *BaseConn[I, O]) ReadMessage(conn Socket) (I, error) {
 	msgType, data, err := conn.ReadMessage()
 	if err != nil {
 		var zero I
 		return zero, err
 	}
-	msg, err := b.Codec.Decode(data, MessageType(msgType))
+	msg, err := b.Codec.Decode(data, msgType)
 	if err == nil && b.Observer != nil {
 		b.Observer.MessageReceived(b.info())
 	}
@@ -159,7 +158,7 @@ func (b *BaseConn[I, O]) ReadMessage(conn *websocket.Conn) (I, error) {
 
 // OnStart initializes the connection after WebSocket upgrade.
 // Creates the Writer with codec-aware encoding.
-func (b *BaseConn[I, O]) OnStart(conn *websocket.Conn) error {
+func (b *BaseConn[I, O]) OnStart(conn Socket) error {
 	b.Log().Debug("connection started")
 
 	b.wsConn = conn
@@ -170,7 +169,7 @@ func (b *BaseConn[I, O]) OnStart(conn *websocket.Conn) error {
 		}
 		kind, err := b.write(conn, msg)
 		if err != nil {
-			// The Writer stops on any error and gorilla fails every later
+			// The Writer stops on any error and the socket fails every later
 			// write, so close the socket to end the read loop too.
 			b.stats.noteReason(writeFailReason(err))
 			conn.Close()
@@ -184,7 +183,7 @@ func (b *BaseConn[I, O]) OnStart(conn *websocket.Conn) error {
 }
 
 // write sends one message and returns the frame kind it wrote ("" if none).
-func (b *BaseConn[I, O]) write(conn *websocket.Conn, msg OutgoingMessage[O]) (string, error) {
+func (b *BaseConn[I, O]) write(conn Socket, msg OutgoingMessage[O]) (string, error) {
 	if msg.Ping != nil {
 		return "ping", b.writePing(conn, msg.Ping)
 	} else if msg.Error != nil {
@@ -200,8 +199,7 @@ func (b *BaseConn[I, O]) write(conn *websocket.Conn, msg OutgoingMessage[O]) (st
 		if b.WriteTimeout > 0 {
 			deadline = time.Now().Add(b.WriteTimeout)
 		}
-		return "close", conn.WriteControl(websocket.CloseMessage,
-			websocket.FormatCloseMessage(msg.Close.Code, msg.Close.Reason), deadline)
+		return "close", conn.WriteClose(msg.Close.Code, msg.Close.Reason, deadline)
 	}
 	return "", nil
 }
@@ -236,17 +234,17 @@ func (b *BaseConn[I, O]) Log() *slog.Logger {
 }
 
 // writeMessage encodes and sends a typed message.
-func (b *BaseConn[I, O]) writeMessage(conn *websocket.Conn, msg O) error {
+func (b *BaseConn[I, O]) writeMessage(conn Socket, msg O) error {
 	data, msgType, err := b.Codec.Encode(msg)
 	if err != nil {
 		return err
 	}
-	return conn.WriteMessage(int(msgType), data)
+	return conn.WriteMessage(msgType, data)
 }
 
 // writeError sends an error message.
 // Errors are always sent as JSON text for readability.
-func (b *BaseConn[I, O]) writeError(conn *websocket.Conn, err error) error {
+func (b *BaseConn[I, O]) writeError(conn Socket, err error) error {
 	errMsg := map[string]any{
 		"type":  "error",
 		"error": err.Error(),
@@ -256,12 +254,12 @@ func (b *BaseConn[I, O]) writeError(conn *websocket.Conn, err error) error {
 		b.Log().Warn("could not marshal error message", "err", marshalErr)
 		return marshalErr
 	}
-	return conn.WriteMessage(websocket.TextMessage, data)
+	return conn.WriteMessage(TextMessage, data)
 }
 
 // writePing sends a ping message.
 // Pings are always sent as JSON text for readability and debugging.
-func (b *BaseConn[I, O]) writePing(conn *websocket.Conn, ping *PingData) error {
+func (b *BaseConn[I, O]) writePing(conn Socket, ping *PingData) error {
 	pingMsg := map[string]any{
 		"type":   "ping",
 		"pingId": ping.PingID,
@@ -273,7 +271,7 @@ func (b *BaseConn[I, O]) writePing(conn *websocket.Conn, ping *PingData) error {
 		b.Log().Warn("could not marshal ping message", "err", marshalErr)
 		return marshalErr
 	}
-	return conn.WriteMessage(websocket.TextMessage, data)
+	return conn.WriteMessage(TextMessage, data)
 }
 
 // SendPing sends a ping message through the Writer.

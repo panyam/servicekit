@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"github.com/gorilla/mux"
-	"github.com/gorilla/websocket"
 	conc "github.com/panyam/gocurrent"
 	gohttp "github.com/panyam/servicekit/http"
 )
@@ -41,7 +40,7 @@ type TimeConn struct {
 	handler *TimeHandler
 }
 
-func (t *TimeConn) OnStart(conn *websocket.Conn) error {
+func (t *TimeConn) OnStart(conn gohttp.Socket) error {
 	t.JSONConn.OnStart(conn)
 
 	log.Println("Got a new connection.....")

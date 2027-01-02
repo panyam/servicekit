@@ -104,7 +104,7 @@ type ChatConn struct {
 	pingCount int64
 }
 
-func (c *ChatConn) OnStart(conn *websocket.Conn) error {
+func (c *ChatConn) OnStart(conn Socket) error {
 	if err := c.JSONConn.OnStart(conn); err != nil {
 		return err
 	}
@@ -418,7 +418,7 @@ type LoadTestConn struct {
 	lastMsgTime  time.Time
 }
 
-func (l *LoadTestConn) OnStart(conn *websocket.Conn) error {
+func (l *LoadTestConn) OnStart(conn Socket) error {
 	if err := l.JSONConn.OnStart(conn); err != nil {
 		return err
 	}
@@ -540,7 +540,7 @@ func TestPingPongMechanism(t *testing.T) {
 			PingPeriod: time.Millisecond * 100, // Very short for testing
 			PongPeriod: time.Second * 2,
 		},
-		Upgrader: websocket.Upgrader{
+		Upgrader: Upgrader{
 			CheckOrigin: func(r *http.Request) bool { return true },
 		},
 	}
@@ -882,7 +882,7 @@ func TestConnectionTimeout(t *testing.T) {
 			PingPeriod: time.Millisecond * 50,
 			PongPeriod: time.Millisecond * 100,
 		},
-		Upgrader: websocket.Upgrader{
+		Upgrader: Upgrader{
 			CheckOrigin: func(r *http.Request) bool { return true },
 		},
 	}
@@ -1055,7 +1055,7 @@ func Example() {
 			PingPeriod: time.Second * 30,
 			PongPeriod: time.Second * 300,
 		},
-		Upgrader: websocket.Upgrader{
+		Upgrader: Upgrader{
 			ReadBufferSize:  4096,
 			WriteBufferSize: 4096,
 			CheckOrigin: func(r *http.Request) bool {

@@ -3,7 +3,7 @@ package trpc
 import (
 	"time"
 
-	"github.com/gorilla/websocket"
+	gohttp "github.com/panyam/servicekit/http"
 )
 
 // hardClose bounds how long Drain waits for a close frame to go out before
@@ -27,7 +27,7 @@ func (r *Router) Drain(grace time.Duration) {
 
 	r.connsMu.Lock()
 	for c := range r.conns {
-		go c.CloseAfterSend(websocket.CloseServiceRestart, "service restart", hardClose)
+		go c.CloseAfterSend(gohttp.CloseCodeServiceRestart, "service restart", hardClose)
 	}
 	r.connsMu.Unlock()
 	waitFor(func() bool { return r.openConns() == 0 }, hardClose+100*time.Millisecond)

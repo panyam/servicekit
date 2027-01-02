@@ -31,8 +31,8 @@ The main connection interface that applications must implement:
 ```go
 type WSConn[I any] interface {
     BiDirStreamConn[I]
-    ReadMessage(w *websocket.Conn) (I, error)
-    OnStart(conn *websocket.Conn) error
+    ReadMessage(conn Socket) (I, error)
+    OnStart(conn Socket) error
 }
 ```
 
@@ -195,7 +195,7 @@ func (g *GameConn) HandleMessage(msg any) error {
     return nil
 }
 
-func (g *GameConn) OnStart(conn *websocket.Conn) error {
+func (g *GameConn) OnStart(conn gohttp.Socket) error {
     // Call parent OnStart first
     if err := g.JSONConn.OnStart(conn); err != nil {
         return err
@@ -233,7 +233,7 @@ type ChatConn struct {
     id       string
 }
 
-func (c *ChatConn) OnStart(conn *websocket.Conn) error {
+func (c *ChatConn) OnStart(conn gohttp.Socket) error {
     if err := c.JSONConn.OnStart(conn); err != nil {
         return err
     }
@@ -449,7 +449,7 @@ config := &gohttp.WSConnConfig{
         PingPeriod: time.Second * 25,  // Send ping every 25 seconds
         PongPeriod: time.Second * 300, // Timeout after 5 minutes of no activity
     },
-    Upgrader: websocket.Upgrader{
+    Upgrader: gohttp.Upgrader{
         ReadBufferSize:  4096,
         WriteBufferSize: 4096,
         CheckOrigin: func(r *http.Request) bool {
@@ -759,6 +759,8 @@ for {
 | goroutines | many may call `Send` and `Close`, and one at a time calls `Receive` |
 | `PingPeriod`, `ReadTimeout` | a ping every 30 seconds, and `Receive` gives up after 90 with no answer |
 | `WriteTimeout` | `Send` gives up after 10 seconds on a server that stopped reading |
+| `TLSClientConfig`, `Proxy`, `NetDialContext`, `Subprotocols`, `HandshakeTimeout` | settings for the handshake; the defaults use the environment's proxy and give up after 45 seconds |
+| errors | `*gohttp.CloseError` has the server's close code and reason; `gohttp.ErrReadLimit` means a message over `MaxMessageSize` |
 | reconnects | not included; dial again |
 
 A servicekit server sends its own pings as JSON messages, and `Receive` returns those like any other.

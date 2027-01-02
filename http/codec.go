@@ -1,20 +1,16 @@
 package http
 
-import (
-	"encoding/json"
-
-	"github.com/gorilla/websocket"
-)
+import "encoding/json"
 
 // MessageType represents the WebSocket frame type
 type MessageType int
 
 const (
 	// TextMessage denotes a text data message (UTF-8 encoded)
-	TextMessage MessageType = websocket.TextMessage // 1
+	TextMessage MessageType = 1
 
 	// BinaryMessage denotes a binary data message
-	BinaryMessage MessageType = websocket.BinaryMessage // 2
+	BinaryMessage MessageType = 2
 )
 
 // Codec handles encoding/decoding of messages over WebSocket.

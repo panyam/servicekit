@@ -212,7 +212,7 @@ func TestObserver_StartFailedIsReported(t *testing.T) {
 
 type failingStartConn struct{ JSONConn }
 
-func (c *failingStartConn) OnStart(conn *websocket.Conn) error {
+func (c *failingStartConn) OnStart(conn Socket) error {
 	c.JSONConn.OnStart(conn)
 	return errors.New("no")
 }

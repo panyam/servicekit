@@ -563,7 +563,7 @@ type MySSEConn struct {
 }
 
 // 2. ALWAYS call parent OnStart if you override it
-func (c *MyConn) OnStart(conn *websocket.Conn) error {
+func (c *MyConn) OnStart(conn gohttp.Socket) error {
     if err := c.JSONConn.OnStart(conn); err != nil {  // Call parent FIRST
         return err
     }

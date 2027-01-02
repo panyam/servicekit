@@ -113,7 +113,7 @@ HTTP Request → SSEHandler.Validate() → SSEConn created
 | Read + Write | Write only |
 | WebSocket ping/pong frames | `: keepalive` SSE comments |
 | `conc.Writer[OutgoingMessage[O]]` | `conc.Writer[SSEOutgoingMessage[O]]` |
-| `OnStart(*websocket.Conn)` | `OnStart(ResponseWriter, *Request)` |
+| `OnStart(Socket)` | `OnStart(ResponseWriter, *Request)` |
 | `WSServe()` handler factory | `SSEServe()` handler factory |
 
 **Important:** SSE endpoints require `http.Server.WriteTimeout = 0` to prevent the server from closing long-lived connections. See `middleware.ApplyDefaults` documentation.
@@ -326,7 +326,7 @@ Only SSE and tRPC subscriptions have a last-event id in their protocol. WebSocke
 ```go
 type WSConnConfig struct {
     BiDirStreamConfig *BiDirStreamConfig
-    Upgrader          websocket.Upgrader
+    Upgrader          Upgrader     // origin check, buffer sizes, subprotocols
     Observer          ConnObserver // default for conns that set none
 }
 
@@ -347,6 +347,13 @@ type BiDirStreamConfig struct {
 7. **Stream Wrappers**: Implement stream interfaces for custom gRPC patterns
 8. **Connection metrics**: Implement `ConnObserver`, or use `prom.ConnMetrics`
 
+### The WebSocket library
+
+gorilla/websocket does the WebSocket work, and no exported signature or error
+in `http/`, `grpcws/` or `trpc/` mentions it. Connections see `http.Socket`,
+and `http/socket.go` has the gorilla implementation. To try another library,
+change that file. Tests and `internal/loadtest` still dial with gorilla.
+
 ### Connection observer
 
 `http.ConnObserver` is how servicekit reports connections without importing a
@@ -363,7 +370,7 @@ The reason comes from two places. The Writer records `write_timeout` or
 earlier. Anything recorded after that is ignored, because tearing a
 connection down sets off more closes: cancelling a grpcws stream ends it,
 which calls `CloseAfterSend`. A write that fails with
-`websocket.ErrCloseSent` records nothing, since gorilla answers a client's
+`http.ErrCloseSent` records nothing, since the socket answers a client's
 close frame from inside `ReadMessage` and every later write fails that way.
 
 `servicekit/prom` implements it for Prometheus, and lives in the root module.

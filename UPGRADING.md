@@ -1,5 +1,45 @@
 # Upgrading Guide
 
+## v0.2.x → v0.3.0: gorilla types leave the API
+
+Say your connection overrides `OnStart`. It took a gorilla `*websocket.Conn`, so your code depended on our choice of WebSocket library. It now takes a `gohttp.Socket`. gorilla/websocket still does the work underneath, and nothing on the wire changes.
+
+Most apps change one line, or none. If you embed `JSONConn` or `BaseConn`, don't override `OnStart`, and set only `config.Upgrader.CheckOrigin`, your code still compiles.
+
+| Before | After (`gohttp` = `servicekit/http`) |
+|---|---|
+| `OnStart(conn *websocket.Conn) error` | `OnStart(conn gohttp.Socket) error` |
+| `ReadMessage(conn *websocket.Conn) (I, error)` | `ReadMessage(conn gohttp.Socket) (I, error)` |
+| `Upgrader: websocket.Upgrader{...}` in a `WSConnConfig` | `Upgrader: gohttp.Upgrader{...}`, with the same field names |
+| `upgrader.Upgrade(w, r, nil)`, then `WSHandleConn(conn, ...)` | the same calls, on a `gohttp.Upgrader` |
+| `errors.As(err, &ce)` with `*websocket.CloseError`, and `ce.Text` | `*gohttp.CloseError`, and `ce.Reason` |
+| `websocket.ErrReadLimit`, `websocket.ErrCloseSent` | `gohttp.ErrReadLimit`, `gohttp.ErrCloseSent` |
+| `DialConfig{Dialer: &websocket.Dialer{TLSClientConfig: t}}` | `DialConfig{TLSClientConfig: t}`; `Proxy`, `NetDialContext`, `Subprotocols` and `HandshakeTimeout` move the same way |
+
+`WSConnWriteMessage`, `grpcutil.WSConnWriteError` and `grpcutil.WSConnJSONReaderWriter` take a `Socket` too. The three `grpcws` stream connections have the new `OnStart`.
+
+Watch for these:
+
+- **The compiler finds the old `OnStart`.** An override with the old signature no longer satisfies `WSConn`, so `WSServe` fails to compile. It can't be skipped silently.
+- **The compiler doesn't find old error checks.** `errors.As` with a `*websocket.CloseError` still compiles and never matches. Search for `websocket.CloseError`, `websocket.IsCloseError` and `websocket.Err` near servicekit calls.
+- **`Socket` is smaller than gorilla's `Conn`.** It has `ReadMessage`, `WriteMessage`, `WriteClose`, `Close`, the two deadlines, `SetReadLimit`, `Subprotocol` and `RemoteAddr`. `WriteJSON`, `NextWriter` and the ping and pong handlers are gone. Send with `SendOutput`.
+- **`WriteBufferPool` is gone** from the upgrader, and the cookie jar, compression and buffer settings are gone from the dialer. Open an issue if you used one.
+- **A nil `Proxy` now means the environment's proxy.** In a gorilla `Dialer` it meant none.
+
+### Our own dependents
+
+We searched each dependent's default branch on GitHub, and ran `go vet` on local clones of six of them against this version (2027-01-01).
+
+| Repo | What to change |
+|---|---|
+| demokit | `web/serve.go`: the `ws` field and `OnStart` on `liveConn` take `gohttp.Socket`, and the gorilla import goes. `forceClose` still calls `Close()`. `serve_test.go` keeps its gorilla import |
+| massrelay | nothing. Its tests dial with gorilla directly, and that still works |
+| mcpkit | nothing. Its massrelay relay client has its own gorilla dialer, and could move to `DialWS` later |
+| chakra, protokit | nothing |
+| iplane | nothing for this version. It fails to build on any v0.2.x or later until `connectbridge` moves to `servicekit/hybrid/connectbridge` (see v0.2.0 below) |
+| agni, blog, declaire, diffpp, eventkit, excaliframe, galore, goapplib, jaala, lilbattle, notation, notations, oneauth, s3gen, sdl, slyds, tlex | nothing found in the search. We didn't build these |
+
+
 ## Trusted proxies: `TrustedProxies` replaces `ClientIPExtractor` (issue #67)
 
 Nothing breaks in this release. Two things change.

@@ -26,7 +26,7 @@ func TestWebSocketReaderRace_RapidConnectDisconnect(t *testing.T) {
 			PingPeriod: 10 * time.Millisecond,
 			PongPeriod: 50 * time.Millisecond,
 		},
-		Upgrader: websocket.Upgrader{
+		Upgrader: Upgrader{
 			CheckOrigin: func(r *http.Request) bool { return true },
 		},
 	}

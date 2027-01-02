@@ -2,6 +2,7 @@ package http
 
 import (
 	"context"
+	"crypto/tls"
 	"errors"
 	"fmt"
 	"io"
@@ -11,8 +12,6 @@ import (
 	"sync"
 	"sync/atomic"
 	"time"
-
-	"github.com/gorilla/websocket"
 )
 
 // DialConfig configures DialWS. The zero value works.
@@ -21,10 +20,24 @@ type DialConfig struct {
 	// say.
 	Header http.Header
 
-	// Dialer opens the connection. Set it for a proxy, a TLS config,
-	// subprotocols or a handshake timeout. Nil means
-	// websocket.DefaultDialer.
-	Dialer *websocket.Dialer
+	// TLSClientConfig is for wss URLs. Nil means the defaults.
+	TLSClientConfig *tls.Config
+
+	// Proxy picks the proxy for the upgrade request. Nil means
+	// http.ProxyFromEnvironment. For no proxy at all, return a nil URL.
+	Proxy func(*http.Request) (*url.URL, error)
+
+	// NetDialContext opens the network connection, for a Unix socket say.
+	// Nil means a net.Dialer.
+	NetDialContext func(ctx context.Context, network, addr string) (net.Conn, error)
+
+	// Subprotocols are the ones to ask the server for, best first. See
+	// WSClient.Subprotocol.
+	Subprotocols []string
+
+	// HandshakeTimeout bounds the connect and upgrade. Zero means 45 seconds,
+	// and a negative value means no limit.
+	HandshakeTimeout time.Duration
 
 	// PingPeriod is how often the client sends a WebSocket ping frame. A
 	// server answers those without its application seeing them. Zero means 30
@@ -75,7 +88,7 @@ func (e *DialError) Unwrap() error { return e.Err }
 // Any number of goroutines may call Send and Close. Only one at a time may
 // call Receive.
 type WSClient[I any, O any] struct {
-	conn  *websocket.Conn
+	conn  *socket
 	codec Codec[I, O]
 	ctx   context.Context
 	stop  context.CancelFunc
@@ -92,7 +105,7 @@ type WSClient[I any, O any] struct {
 //
 // ctx covers the whole connection and not only the handshake. When it ends, a
 // blocked Send or Receive returns its cause and the socket closes. To limit
-// the handshake alone, set Dialer.HandshakeTimeout.
+// the handshake alone, set HandshakeTimeout.
 //
 // A server that refuses the upgrade gives a *DialError.
 func DialWS[I any, O any](ctx context.Context, rawURL string, codec Codec[I, O], cfg *DialConfig) (*WSClient[I, O], error) {
@@ -118,15 +131,28 @@ func DialWS[I any, O any](ctx context.Context, rawURL string, codec Codec[I, O],
 	if c.WriteTimeout == 0 {
 		c.WriteTimeout = 10 * time.Second
 	}
-	if c.Dialer == nil {
-		c.Dialer = websocket.DefaultDialer
+	if c.Proxy == nil {
+		c.Proxy = http.ProxyFromEnvironment
+	}
+	switch {
+	case c.HandshakeTimeout == 0:
+		c.HandshakeTimeout = 45 * time.Second
+	case c.HandshakeTimeout < 0:
+		c.HandshakeTimeout = 0
 	}
 	target, err := wsURL(rawURL)
 	if err != nil {
 		return nil, err
 	}
 
-	conn, resp, err := c.Dialer.DialContext(ctx, target, c.Header)
+	conn, resp, err := dialSocket(ctx, target, dialOptions{
+		header:       c.Header,
+		tls:          c.TLSClientConfig,
+		proxy:        c.Proxy,
+		netDial:      c.NetDialContext,
+		subprotocols: c.Subprotocols,
+		timeout:      c.HandshakeTimeout,
+	})
 	if err != nil {
 		if resp != nil {
 			body, _ := io.ReadAll(io.LimitReader(resp.Body, 1024))
@@ -140,7 +166,7 @@ func DialWS[I any, O any](ctx context.Context, rawURL string, codec Codec[I, O],
 
 	life, stop := context.WithCancel(ctx)
 	w := &WSClient[I, O]{conn: conn, codec: codec, ctx: ctx, stop: stop, readTimeout: c.ReadTimeout, writeTimeout: c.WriteTimeout}
-	conn.SetPongHandler(func(string) error { return w.extendRead() })
+	conn.onPong(w.extendRead)
 	context.AfterFunc(life, func() { conn.Close() })
 	if c.PingPeriod > 0 {
 		go w.ping(life, c.PingPeriod)
@@ -165,6 +191,9 @@ func wsURL(raw string) (string, error) {
 	return u.String(), nil
 }
 
+// Subprotocol is the one the server picked from DialConfig.Subprotocols, or "".
+func (c *WSClient[I, O]) Subprotocol() string { return c.conn.Subprotocol() }
+
 // Send writes one message. Messages from one goroutine arrive in the order
 // it sent them.
 //
@@ -179,7 +208,7 @@ func (c *WSClient[I, O]) Send(msg O) error {
 	if c.writeTimeout > 0 {
 		_ = c.conn.SetWriteDeadline(time.Now().Add(c.writeTimeout))
 	}
-	if err := c.conn.WriteMessage(int(kind), data); err != nil {
+	if err := c.conn.WriteMessage(kind, data); err != nil {
 		err = c.why(err)
 		c.stop()
 		return err
@@ -190,7 +219,7 @@ func (c *WSClient[I, O]) Send(msg O) error {
 // Receive waits for the server's next message.
 //
 // It returns io.EOF once the server closes the connection normally, and
-// net.ErrClosed after Close. Any other close gives a *websocket.CloseError
+// net.ErrClosed after Close. Any other close gives a *CloseError
 // with the server's code and reason. Those errors are final. A codec error is
 // not, and the next Receive reads the message after it.
 //
@@ -208,7 +237,7 @@ func (c *WSClient[I, O]) Receive() (I, error) {
 		c.stop()
 		return zero, err
 	}
-	msg, err := c.codec.Decode(data, MessageType(kind))
+	msg, err := c.codec.Decode(data, kind)
 	if err != nil {
 		return zero, fmt.Errorf("websocket receive: %w", err)
 	}
@@ -221,9 +250,7 @@ func (c *WSClient[I, O]) Close() error {
 	if !c.closed.CompareAndSwap(false, true) {
 		return nil
 	}
-	// WriteControl may run beside a Send.
-	_ = c.conn.WriteControl(websocket.CloseMessage,
-		websocket.FormatCloseMessage(websocket.CloseNormalClosure, ""), time.Now().Add(time.Second))
+	_ = c.conn.WriteClose(CloseCodeNormal, "", time.Now().Add(time.Second))
 	c.stop()
 	return nil
 }
@@ -246,19 +273,20 @@ func (c *WSClient[I, O]) ping(life context.Context, every time.Duration) {
 			return
 		case <-tick.C:
 			// A dead connection shows up in Send and Receive.
-			_ = c.conn.WriteControl(websocket.PingMessage, nil, time.Now().Add(every))
+			_ = c.conn.writePing(time.Now().Add(every))
 		}
 	}
 }
 
 // why turns a socket error into the reason the connection ended.
 func (c *WSClient[I, O]) why(err error) error {
+	var ce *CloseError
 	switch {
 	case c.closed.Load():
 		return net.ErrClosed
 	case c.ctx.Err() != nil:
 		return context.Cause(c.ctx)
-	case websocket.IsCloseError(err, websocket.CloseNormalClosure):
+	case errors.As(err, &ce) && ce.Code == CloseCodeNormal:
 		return io.EOF
 	}
 	return fmt.Errorf("websocket: %w", err)
