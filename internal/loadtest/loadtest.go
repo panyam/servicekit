@@ -214,8 +214,13 @@ func (p *Pool) SendAll(msg []byte, times int, skipStuck bool) error {
 	return nil
 }
 
-// Close closes every client: readers send a normal close frame and wait
-// briefly for the server's answer, stuck clients just drop the socket.
+// closeWait bounds the wait for the server's answer to a close frame. A client
+// that gives up early drops the socket, and the server counts a write_error in
+// place of a client_close. A busy machine can take over a second to answer.
+const closeWait = 10 * time.Second
+
+// Close closes every client: readers send a normal close frame and wait up to
+// closeWait for the server's answer, stuck clients just drop the socket.
 func (p *Pool) Close() {
 	var wg sync.WaitGroup
 	for _, c := range p.Clients {
@@ -230,7 +235,7 @@ func (p *Pool) Close() {
 				if c.Conn.WriteControl(websocket.CloseMessage, msg, time.Now().Add(time.Second)) == nil {
 					select {
 					case <-c.ended:
-					case <-time.After(time.Second):
+					case <-time.After(closeWait):
 					}
 				}
 			}
