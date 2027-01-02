@@ -1,4 +1,4 @@
-.PHONY: test test-race vet check-deps vulncheck exercise cover cover-html cover-func testall ci ci-versions ci-go ci-hybrid ci-trpc ci-ts prepush hooks
+.PHONY: test test-race vet check-deps check-api vulncheck exercise cover cover-html cover-func testall ci ci-versions ci-go ci-hybrid ci-trpc ci-ts prepush hooks
 
 REPORT_DIR := test-reports
 
@@ -15,6 +15,10 @@ vet:
 # JSON-only packages must not pull in grpc/protobuf/connect/gorm (issue 17).
 check-deps:
 	scripts/check-deps.sh
+
+# No exported signature mentions gorilla/websocket (PR 104).
+check-api:
+	scripts/check-api.sh
 
 # Scans the root module, hybrid/ and trpc/ with govulncheck, failing if any fails (panyam/ci-actions#11).
 vulncheck:

@@ -67,6 +67,7 @@ go_root() {
   if [ -n "$unformatted" ]; then echo "gofmt needed:"; echo "$unformatted"; exit 1; fi
   go vet ./...
   scripts/check-deps.sh
+  scripts/check-api.sh
   gotest root -race ./...
   make exercise
   note "root exercise"

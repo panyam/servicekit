@@ -11,6 +11,7 @@ make test          # go test ./...
 make test-race     # go test -race -count=5 -timeout 300s ./...
 make vet           # go vet ./...
 make check-deps    # http/ and middleware/ import no grpc, protobuf, Connect, gorm or Prometheus
+make check-api     # only http/socket.go imports gorilla/websocket, and http/ exports none of its types
 make exercise      # mission #51: cmd/grpcws-demo with 300 grpcws subscribers, checked against /metrics
 make ci            # all of CI: ci-versions, ci-go, ci-hybrid, ci-trpc, ci-ts (scripts/ci.sh)
 make hooks         # install local-ci's pre-push hook in this clone
@@ -25,7 +26,7 @@ CI lives in `scripts/ci.sh`. Each job in `.github/workflows/ci.yml` sets up tool
 - **SSE requires WriteTimeout=0** — SSE endpoints are long-lived; `http.Server.WriteTimeout` must be 0 or they'll be killed.
 - **Log through slog, never `log`** — use the connection's `Log()` or the config's `Logger` (nil means `slog.Default()`). Client-caused events log at debug, server-side failures at warn. See `http/DESIGN.md` (#93).
 - **No event stores or hubs here** — servicekit sends event ids and passes on the client's last id. Apps bring their own `http.EventStore`. See ARCHITECTURE.md, "What servicekit leaves out" (#98).
-- **No gorilla/websocket in exported signatures or errors** — use `http.Socket`, `http.Upgrader` and `http.CloseError`. Only `http/socket.go` wraps gorilla. See ARCHITECTURE.md, "The WebSocket library".
+- **No gorilla/websocket in exported signatures or errors** — use `http.Socket`, `http.Upgrader` and `http.CloseError`. Only `http/socket.go` wraps gorilla, and `make check-api` (in CI) enforces it. See ARCHITECTURE.md, "The WebSocket library".
 - **Nil-safe middleware** — all middleware components are no-ops when nil.
 - **Transport/codec separation** — pings/errors are always JSON at transport layer, regardless of data codec.
 - **No real gRPC server for tests** — grpcws integration tests use channel-driven test doubles satisfying the stream interfaces. No protobuf codegen needed.

@@ -352,7 +352,8 @@ type BiDirStreamConfig struct {
 gorilla/websocket does the WebSocket work, and no exported signature or error
 in `http/`, `grpcws/` or `trpc/` mentions it. Connections see `http.Socket`,
 and `http/socket.go` has the gorilla implementation. To try another library,
-change that file. Tests and `internal/loadtest` still dial with gorilla.
+change that file. `make check-api` fails CI when another file imports
+gorilla, or `http/` exports one of its types. Tests and `internal/loadtest` still dial with gorilla.
 
 ### Connection observer
 
