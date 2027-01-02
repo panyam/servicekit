@@ -5,6 +5,29 @@ All notable changes to this project are documented here. The format follows
 [Semantic Versioning](https://semver.org/). Releases up to v0.1.5 were tag-only
 and are not back-filled here.
 
+## [v0.3.0] - 2027-01-01
+
+This release takes gorilla/websocket types out of the public API, so we can change WebSocket library later without breaking callers. gorilla still does the work, and nothing changes on the wire. It also adds a Go WebSocket client and an origin check for plain HTTP.
+
+### Breaking
+
+`UPGRADING.md` has the full table, and says what each of our own dependents changes. Most apps change one line or none (PR 104).
+
+- `OnStart(conn *websocket.Conn) error` becomes `OnStart(conn gohttp.Socket) error`. `ReadMessage`, `WSHandleConn`, `WSConnWriteMessage`, `grpcutil.WSConnWriteError` and `grpcutil.WSConnJSONReaderWriter` take a `Socket` too.
+- `WSConnConfig.Upgrader` is a `gohttp.Upgrader`. The field names are the same, except that `WriteBufferPool` is gone. Code that sets `config.Upgrader.CheckOrigin` still compiles.
+- Close errors are `*gohttp.CloseError`, with `Code` and `Reason`. Old checks for `*websocket.CloseError` still compile and never match, so search for them.
+- `DialConfig.Dialer` is gone. It was tagged in v0.2.21 only. Use `TLSClientConfig`, `Proxy`, `NetDialContext`, `Subprotocols` and `HandshakeTimeout`.
+
+### Added
+
+- `gohttp.DialWS`: a WebSocket client with typed messages and the same codecs as the server side (PR 103).
+- `middleware.RequireOrigin`: answers 403 to requests from other sites, on plain HTTP as well as WebSocket upgrades (PR 102, issue 101).
+- `gohttp.Socket`, `Upgrader.Upgrade`, `IsWebSocketUpgrade`, `ErrReadLimit`, `ErrCloseSent` and the `CloseCode` constants (PR 104).
+
+### Also in this release
+
+- v0.2.20 and v0.2.21 were tagged without a GitHub release, so npm never got them. Their changes are listed here. The TypeScript client's code hasn't changed since v0.2.19.
+
 ## [v0.2.19] - 2026-12-23
 
 This release is mostly documentation. It explains how to resume a client after a reconnect, and says which parts of that job servicekit leaves to you. No Go or TypeScript behavior changes.
