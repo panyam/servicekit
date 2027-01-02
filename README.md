@@ -724,6 +724,45 @@ func (cm *ConnectionManager) GetStats() map[string]any {
 }
 ```
 
+## WebSocket Client
+
+A Go program can connect to a WebSocket server with `DialWS`. It uses the same codecs as the server side:
+
+```go
+codec := &gohttp.TypedJSONCodec[Event, Command]{}
+client, err := gohttp.DialWS(ctx, "wss://example.com/ws", gohttp.Codec[Event, Command](codec), &gohttp.DialConfig{
+    Header: http.Header{"Authorization": {"Bearer " + token}},
+})
+if err != nil {
+    return err // a *gohttp.DialError when the server refused, with its status and body
+}
+defer client.Close()
+
+if err := client.Send(Command{Name: "start"}); err != nil {
+    return err
+}
+for {
+    event, err := client.Receive()
+    if err == io.EOF {
+        return nil // the server closed normally
+    }
+    if err != nil {
+        return err
+    }
+    handle(event)
+}
+```
+
+| Detail | Behavior |
+|---|---|
+| `ctx` | covers the whole connection; when it ends, `Send` and `Receive` return |
+| goroutines | many may call `Send` and `Close`, and one at a time calls `Receive` |
+| `PingPeriod`, `ReadTimeout` | a ping every 30 seconds, and `Receive` gives up after 90 with no answer |
+| `WriteTimeout` | `Send` gives up after 10 seconds on a server that stopped reading |
+| reconnects | not included; dial again |
+
+A servicekit server sends its own pings as JSON messages, and `Receive` returns those like any other.
+
 ## Server-Sent Events (SSE)
 
 The `http` package provides `SSEConn[O]` and `SSEHub[O]` for server-sent events — the write-only counterpart to WebSocket connections. SSE is ideal for server-push scenarios (notifications, live updates, streaming responses).
