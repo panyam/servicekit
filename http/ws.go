@@ -8,7 +8,6 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/gorilla/websocket"
 	conc "github.com/panyam/gocurrent"
 )
 
@@ -24,12 +23,12 @@ type WSConn[I any] interface {
 	// ReadMessage reads and decodes the next message from the WebSocket connection.
 	// This is called in a loop by WSHandleConn to process incoming messages.
 	// Returns the decoded message or an error (including io.EOF on close).
-	ReadMessage(w *websocket.Conn) (I, error)
+	ReadMessage(conn Socket) (I, error)
 
 	// OnStart is called when the WebSocket connection is established.
 	// Use this to initialize the connection (e.g., set up writers, start goroutines).
 	// Return an error to reject and close the connection.
-	OnStart(conn *websocket.Conn) error
+	OnStart(conn Socket) error
 }
 
 // WSHandler validates HTTP requests and creates WebSocket connections.
@@ -52,7 +51,7 @@ type WSConnConfig struct {
 	*BiDirStreamConfig
 	// Upgrader handles the HTTP to WebSocket protocol upgrade.
 	// Configure ReadBufferSize, WriteBufferSize, and CheckOrigin as needed.
-	Upgrader websocket.Upgrader
+	Upgrader Upgrader
 
 	// Observer is given to every connection that embeds BaseConn and has no
 	// Observer of its own. See ConnObserver.
@@ -74,7 +73,7 @@ type WSConnConfig struct {
 //   - PongPeriod: 300 seconds (5 minutes)
 func DefaultWSConnConfig() *WSConnConfig {
 	return &WSConnConfig{
-		Upgrader: websocket.Upgrader{
+		Upgrader: Upgrader{
 			ReadBufferSize:  1024,
 			WriteBufferSize: 1024,
 			CheckOrigin:     func(r *http.Request) bool { return true },
@@ -132,10 +131,10 @@ func WSServe[I any, S WSConn[I]](handler WSHandler[I, S], config *WSConnConfig) 
 //   - Clean shutdown via ctx.OnClose()
 //
 // This function is called automatically by WSServe, but can also be used directly
-// when you have an established WebSocket connection from another source.
+// with a Socket from Upgrader.Upgrade, or with your own implementation.
 //
 // The function blocks until the connection is closed or an unrecoverable error occurs.
-func WSHandleConn[I any, S WSConn[I]](conn *websocket.Conn, ctx S, config *WSConnConfig) {
+func WSHandleConn[I any, S WSConn[I]](conn Socket, ctx S, config *WSConnConfig) {
 	if config == nil {
 		config = DefaultWSConnConfig()
 	}
@@ -152,7 +151,7 @@ func WSHandleConn[I any, S WSConn[I]](conn *websocket.Conn, ctx S, config *WSCon
 	}
 	reader := conc.NewReader(func() (I, error) {
 		res, err := ctx.ReadMessage(conn)
-		if websocket.IsUnexpectedCloseError(err, websocket.CloseGoingAway, websocket.CloseNoStatusReceived, websocket.CloseAbnormalClosure) {
+		if closedWithCode(err) {
 			return res, net.ErrClosed
 		}
 		return res, err
@@ -206,7 +205,7 @@ func WSHandleConn[I any, S WSConn[I]](conn *websocket.Conn, ctx S, config *WSCon
 				if result.Error != io.EOF {
 					// A closed socket has nothing more to read, so OnError
 					// can't keep it alive.
-					var ce *websocket.CloseError
+					var ce *CloseError
 					if errors.As(result.Error, &ce) {
 						logger.Debug("websocket closed by client", "err", ce)
 						return
@@ -227,6 +226,14 @@ func WSHandleConn[I any, S WSConn[I]](conn *websocket.Conn, ctx S, config *WSCon
 			break
 		}
 	}
+}
+
+// closedWithCode reports whether the peer sent a close code other than going
+// away (1001). Those closes end the read loop as net.ErrClosed.
+func closedWithCode(err error) bool {
+	var ce *CloseError
+	return errors.As(err, &ce) &&
+		ce.Code != CloseCodeGoingAway && ce.Code != CloseCodeNoStatus && ce.Code != CloseCodeAbnormal
 }
 
 // JSONConn is an alias for BaseConn with untyped JSON messages.

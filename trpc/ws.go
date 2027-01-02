@@ -9,7 +9,6 @@ import (
 	"sync"
 	"time"
 
-	"github.com/gorilla/websocket"
 	gohttp "github.com/panyam/servicekit/http"
 )
 
@@ -104,7 +103,7 @@ func (c *wsConn) SendPing() error {
 }
 
 // OnStart registers the connection for NotifyReconnect.
-func (c *wsConn) OnStart(conn *websocket.Conn) error {
+func (c *wsConn) OnStart(conn gohttp.Socket) error {
 	if err := c.BaseConn.OnStart(conn); err != nil {
 		return err
 	}

@@ -6,7 +6,6 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/gorilla/websocket"
 	gohttp "github.com/panyam/servicekit/http"
 	"google.golang.org/grpc"
 	"google.golang.org/protobuf/encoding/protojson"
@@ -274,12 +273,12 @@ func (c *baseGRPCConn) endStream() {
 		c.sendStreamEnd()
 		return
 	}
-	c.CloseAfterSend(websocket.CloseNormalClosure, TypeStreamEnd, c.closeGrace,
+	c.CloseAfterSend(gohttp.CloseCodeNormal, TypeStreamEnd, c.closeGrace,
 		ControlMessage{Type: TypeStreamEnd})
 }
 
 // OnStart initializes the base connection
-func (c *baseGRPCConn) OnStart(conn *websocket.Conn) error {
+func (c *baseGRPCConn) OnStart(conn gohttp.Socket) error {
 	return c.BaseConn.OnStart(conn)
 }
 

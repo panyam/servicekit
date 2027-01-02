@@ -11,7 +11,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gorilla/websocket"
 	"github.com/panyam/servicekit/internal/loadtest"
 )
 
@@ -42,7 +41,7 @@ type roomConn struct {
 	room *room
 }
 
-func (c *roomConn) OnStart(conn *websocket.Conn) error {
+func (c *roomConn) OnStart(conn Socket) error {
 	if err := c.JSONConn.OnStart(conn); err != nil {
 		return err
 	}

@@ -10,12 +10,12 @@ package grpcutil
 
 import (
 	"encoding/json"
+	"errors"
 	"io"
 	"log/slog"
 	"net"
 	"net/http"
 
-	"github.com/gorilla/websocket"
 	conc "github.com/panyam/gocurrent"
 	gut "github.com/panyam/goutils/utils"
 	gohttp "github.com/panyam/servicekit/http"
@@ -90,7 +90,7 @@ func ErrorToHTTPCode(err error) int {
 // If err is nil or io.EOF, no message is sent and nil is returned.
 // For gRPC status errors, the error code is extracted and sent as JSON.
 // The message is sent as a text frame containing JSON: {"error": <code>}
-func WSConnWriteError(wsConn *websocket.Conn, err error) error {
+func WSConnWriteError(wsConn gohttp.Socket, err error) error {
 	if err != nil && err != io.EOF {
 		// Some kind of streamer rpc error
 		slog.Debug("stream failed, sending its error", "component", "grpcutil", "err", err)
@@ -100,7 +100,7 @@ func WSConnWriteError(wsConn *websocket.Conn, err error) error {
 		}
 		jsonData, outerr := json.Marshal(errdata)
 		if outerr == nil {
-			outerr = wsConn.WriteMessage(websocket.TextMessage, jsonData)
+			outerr = wsConn.WriteMessage(gohttp.TextMessage, jsonData)
 		}
 		if outerr != nil {
 			slog.Debug("could not send stream error", "component", "grpcutil", "err", outerr)
@@ -119,13 +119,18 @@ func WSConnWriteError(wsConn *websocket.Conn, err error) error {
 // WSConnWriteError for error messages.
 //
 // This is useful for creating bidirectional JSON message streams over WebSocket.
-func WSConnJSONReaderWriter(conn *websocket.Conn) (reader *conc.Reader[gut.StrMap], writer *conc.Writer[conc.Message[gut.StrMap]]) {
+func WSConnJSONReaderWriter(conn gohttp.Socket) (reader *conc.Reader[gut.StrMap], writer *conc.Writer[conc.Message[gut.StrMap]]) {
 	reader = conc.NewReader(func() (out gut.StrMap, err error) {
-		err = conn.ReadJSON(&out)
-		if websocket.IsUnexpectedCloseError(err, websocket.CloseGoingAway, websocket.CloseNoStatusReceived, websocket.CloseAbnormalClosure) {
+		_, data, err := conn.ReadMessage()
+		var ce *gohttp.CloseError
+		if errors.As(err, &ce) && ce.Code != gohttp.CloseCodeGoingAway && ce.Code != gohttp.CloseCodeNoStatus && ce.Code != gohttp.CloseCodeAbnormal {
 			err = net.ErrClosed
 		}
-		return
+		if err != nil {
+			return nil, err
+		}
+		err = json.Unmarshal(data, &out)
+		return out, err
 	})
 	writer = conc.NewWriter(func(msg conc.Message[gut.StrMap]) error {
 		if msg.Error == io.EOF {

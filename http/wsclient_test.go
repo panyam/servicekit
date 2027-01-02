@@ -131,7 +131,7 @@ func TestDialWSReportsARefusal(t *testing.T) {
 	defer srv.Close()
 	_, err := DialWS(t.Context(), srv.URL, Codec[note, note](noteCodec), nil)
 	var de *DialError
-	if !errors.As(err, &de) || de.StatusCode != 401 || !strings.Contains(err.Error(), "bad key") || !errors.Is(err, websocket.ErrBadHandshake) {
+	if !errors.As(err, &de) || de.StatusCode != 401 || !strings.Contains(err.Error(), "bad key") {
 		t.Errorf("got %v", err)
 	}
 }
@@ -157,8 +157,8 @@ func TestReceiveSaysHowTheServerClosed(t *testing.T) {
 	for code, check := range map[int]func(error) bool{
 		websocket.CloseNormalClosure: func(err error) bool { return err == io.EOF },
 		websocket.ClosePolicyViolation: func(err error) bool {
-			var ce *websocket.CloseError
-			return errors.As(err, &ce) && ce.Code == websocket.ClosePolicyViolation && ce.Text == "why"
+			var ce *CloseError
+			return errors.As(err, &ce) && ce.Code == websocket.ClosePolicyViolation && ce.Reason == "why"
 		},
 	} {
 		url := rawServer(t, func(c *websocket.Conn) {
@@ -284,7 +284,7 @@ func TestMaxMessageSize(t *testing.T) {
 		drain(c)
 	})
 	c := dialNote(t, t.Context(), url, &DialConfig{MaxMessageSize: 1000})
-	if _, err := c.Receive(); !errors.Is(err, websocket.ErrReadLimit) {
+	if _, err := c.Receive(); !errors.Is(err, ErrReadLimit) {
 		t.Errorf("got %v", err)
 	}
 }

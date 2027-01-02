@@ -21,7 +21,7 @@ type closeTestConn struct {
 	closed        chan struct{}
 }
 
-func (c *closeTestConn) OnStart(conn *websocket.Conn) error {
+func (c *closeTestConn) OnStart(conn Socket) error {
 	err := c.JSONConn.OnStart(conn)
 	close(c.started)
 	return err

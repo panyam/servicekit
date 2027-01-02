@@ -32,7 +32,7 @@ type floodConn struct {
 	gohttp.JSONConn
 }
 
-func (c *floodConn) OnStart(conn *websocket.Conn) error {
+func (c *floodConn) OnStart(conn gohttp.Socket) error {
 	if err := c.JSONConn.OnStart(conn); err != nil {
 		return err
 	}

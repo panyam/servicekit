@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/gorilla/websocket"
+	gohttp "github.com/panyam/servicekit/http"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
@@ -64,7 +65,7 @@ func TestSendJsonResponse(t *testing.T) {
 }
 
 func TestWSConnWriteError_SendsStatusCode(t *testing.T) {
-	upgrader := websocket.Upgrader{}
+	upgrader := gohttp.Upgrader{}
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		conn, err := upgrader.Upgrade(w, r, nil)
 		if err != nil {

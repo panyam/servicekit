@@ -10,7 +10,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/gorilla/websocket"
+	gohttp "github.com/panyam/servicekit/http"
 )
 
 // WithMaxBodyBytes caps a POST body. A larger body fails with
@@ -48,7 +48,7 @@ type httpCall struct {
 }
 
 func (r *Router) serveHTTP(w http.ResponseWriter, req *http.Request, prefix string) {
-	if websocket.IsWebSocketUpgrade(req) {
+	if gohttp.IsWebSocketUpgrade(req) {
 		r.serveWS(w, req)
 		return
 	}

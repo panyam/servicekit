@@ -20,11 +20,12 @@ CI lives in `scripts/ci.sh`. Each job in `.github/workflows/ci.yml` sets up tool
 
 ## Key Conventions
 
-- **All writes through Writer** — never write directly to `*websocket.Conn` or `http.ResponseWriter` from user code. Use `SendOutput()` / `Writer.Send()`.
+- **All writes through Writer** — never write directly to a `Socket` or `http.ResponseWriter` from user code. Use `SendOutput()` / `Writer.Send()`.
 - **Parent OnStart/OnClose** — always call parent when overriding lifecycle hooks (`c.BaseConn.OnStart(conn)`, `c.BaseSSEConn.OnClose()`).
 - **SSE requires WriteTimeout=0** — SSE endpoints are long-lived; `http.Server.WriteTimeout` must be 0 or they'll be killed.
 - **Log through slog, never `log`** — use the connection's `Log()` or the config's `Logger` (nil means `slog.Default()`). Client-caused events log at debug, server-side failures at warn. See `http/DESIGN.md` (#93).
 - **No event stores or hubs here** — servicekit sends event ids and passes on the client's last id. Apps bring their own `http.EventStore`. See ARCHITECTURE.md, "What servicekit leaves out" (#98).
+- **No gorilla/websocket in exported signatures or errors** — use `http.Socket`, `http.Upgrader` and `http.CloseError`. Only `http/socket.go` wraps gorilla. See ARCHITECTURE.md, "The WebSocket library".
 - **Nil-safe middleware** — all middleware components are no-ops when nil.
 - **Transport/codec separation** — pings/errors are always JSON at transport layer, regardless of data codec.
 - **No real gRPC server for tests** — grpcws integration tests use channel-driven test doubles satisfying the stream interfaces. No protobuf codegen needed.
@@ -47,7 +48,7 @@ CI lives in `scripts/ci.sh`. Each job in `.github/workflows/ci.yml` sets up tool
 - **gocurrent dependency** — requires v0.0.13+ for race-free `Writer` and `Reader`. Earlier versions have data races on `isRunning` (Writer) and `closedChan` (Reader).
 - **`conc.Writer` input is unbuffered** — `Send` blocks while the Writer is stuck in a write to a client that stopped reading. Anything that must happen regardless (a hard-close timer, a deadline) has to be armed *before* the `Send`, as `BaseConn.CloseAfterSend` does. (Issue #47.)
 - **`conc.Reader` reports `net.ErrClosed` only on `ClosedChan()`**, never on `OutputChan()`. `WSHandleConn` selects on both. A clean client close (1000) lands there too, because the read wrapper maps it to `net.ErrClosed`.
-- **Close reasons are settled when the read loop ends.** `WSHandleConn` defers `settleClose` before `OnClose`; anything noted after (a grpcws stream cancelled in `OnClose` calls `CloseAfterSend`) is ignored. A write failure or `CloseAfterSend` noted earlier outranks the loop's own reason. Writes that fail with `websocket.ErrCloseSent` record nothing: gorilla answers a client's close frame from inside `ReadMessage`, so every later write fails that way. Both races showed up only in `make exercise` (19 `write_error` and 1 extra `server_close` out of 300).
+- **Close reasons are settled when the read loop ends.** `WSHandleConn` defers `settleClose` before `OnClose`; anything noted after (a grpcws stream cancelled in `OnClose` calls `CloseAfterSend`) is ignored. A write failure or `CloseAfterSend` noted earlier outranks the loop's own reason. Writes that fail with `ErrCloseSent` record nothing: gorilla answers a client's close frame from inside `ReadMessage`, so every later write fails that way. Both races showed up only in `make exercise` (19 `write_error` and 1 extra `server_close` out of 300).
 - **macOS listen backlog is 128.** A test that dials a few hundred clients at once gets `connection reset by peer`. `loadtest.Dial` caps dials at 32; do the same in hand-rolled loops.
 - **Stuck-client tests need big frames** — loopback socket buffers absorbed 1.8M small frames (~70MB) without blocking. Use 256KB+ payloads (e.g. `wrapperspb.String`) so writes actually block.
 - **Secret scanning flags `http/webhooks` tests.** `webhooks_test.go` uses the Standard Webhooks spec's published `whsec_` test vector, which GitHub reports as a "Stripe Webhook Signing Secret" (alert 1). It's public, so dismiss such alerts as used in tests rather than changing the vector.

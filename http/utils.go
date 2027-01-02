@@ -7,8 +7,6 @@ import (
 	"net/url"
 	"sort"
 	"strings"
-
-	"github.com/gorilla/websocket"
 )
 
 // JSONToQueryString converts a map to a URL query string.
@@ -41,13 +39,13 @@ func JSONToQueryString(json map[string]any) string {
 // WSConnWriteMessage writes a JSON message to a WebSocket connection.
 // The message is marshaled to JSON and sent as a text frame.
 // Returns any error from marshaling or writing.
-func WSConnWriteMessage(wsConn *websocket.Conn, msg any) error {
+func WSConnWriteMessage(wsConn Socket, msg any) error {
 	jsonResp, err := json.Marshal(msg)
 	if err != nil {
 		slog.Debug("WSConnWriteMessage: could not marshal", "component", "ws", "err", err)
 		return err
 	}
-	if err := wsConn.WriteMessage(websocket.TextMessage, jsonResp); err != nil {
+	if err := wsConn.WriteMessage(TextMessage, jsonResp); err != nil {
 		slog.Debug("WSConnWriteMessage: could not send", "component", "ws", "err", err)
 		return err
 	}

@@ -4,9 +4,10 @@ import (
 	"context"
 	"net/http"
 
-	"github.com/gorilla/websocket"
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/proto"
+
+	gohttp "github.com/panyam/servicekit/http"
 )
 
 // ============================================================================
@@ -25,7 +26,7 @@ type ClientStreamConn[Req proto.Message, Resp proto.Message, Stream ClientStream
 }
 
 // OnStart initializes the connection
-func (c *ClientStreamConn[Req, Resp, Stream]) OnStart(conn *websocket.Conn) error {
+func (c *ClientStreamConn[Req, Resp, Stream]) OnStart(conn gohttp.Socket) error {
 	return c.baseGRPCConn.OnStart(conn)
 }
 

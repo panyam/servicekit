@@ -5,9 +5,10 @@ import (
 	"io"
 	"net/http"
 
-	"github.com/gorilla/websocket"
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/proto"
+
+	gohttp "github.com/panyam/servicekit/http"
 )
 
 // ============================================================================
@@ -26,7 +27,7 @@ type BidiStreamConn[Req proto.Message, Resp proto.Message, Stream BidiStream[Req
 }
 
 // OnStart initializes the connection and starts forwarding responses
-func (c *BidiStreamConn[Req, Resp, Stream]) OnStart(conn *websocket.Conn) error {
+func (c *BidiStreamConn[Req, Resp, Stream]) OnStart(conn gohttp.Socket) error {
 	if err := c.baseGRPCConn.OnStart(conn); err != nil {
 		return err
 	}
